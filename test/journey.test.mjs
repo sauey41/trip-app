@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {legInfo, durationFrom, estimatedPairs, illustration} from '../public/journey.js';
+
+test('travel durations distinguish a flight, a partial walk and a scheduled visit',()=>{
+ const previous={location:'上海浦东机场'};
+ const flight={kind:'flight',title:'上海 → 东京',time:'13:35',endTime:'17:25',transport:'全日空 NH920；飞行2小时50分。'};
+ assert.equal(legInfo(previous,flight).duration,'约 2小时50分钟');
+ assert.equal(legInfo(previous,{...flight,transport:''}).duration,'用时待定');
+ assert.equal(durationFrom('自驾，正常参考3.5–4小时。'),'3.5–4小时');
+ assert.equal(durationFrom('京急线到机场，出口步行约3分钟。'),'');
+ assert.equal(durationFrom('乘车20分钟，步行8分钟。'),'');
+ assert.equal(durationFrom('步行预计约5–8分钟。'),'5–8分钟');
+ assert.equal(legInfo(previous,{title:'午餐',time:'11:00',endTime:'13:00',transport:'步行'}).duration,'用时待定');
+});
+
+test('directions and estimates follow the active endpoints after a reorder',()=>{
+ const from={location:'旅馆 & 车站'},to={location:'博物馆',id:'stop',transport:'步行'};
+ const stops=[from,to];
+ assert.equal(estimatedPairs(stops).length,1);
+ const url=new URL(legInfo(...stops).url);
+ assert.equal(url.searchParams.get('origin'),from.location);
+ assert.equal(url.searchParams.get('destination'),to.location);
+ assert.equal(url.searchParams.get('travelmode'),'walking');
+ to.travelEstimate={...estimatedPairs(stops)[0],minutes:12,mode:'步行'};
+ assert.equal(legInfo(from,to).duration,'AI 估算 12 分钟');
+ assert.equal(legInfo({location:'公园'},to).duration,'用时待定');
+ assert.equal(legInfo(from,{...to,transport:'巴士约 5 分钟'}).duration,'约 5分钟');
+ assert.equal(legInfo(from,from).mode,'同一地点');
+ assert.equal(illustration({title:'上海浦东机场 T2'}),'pvg');
+ assert.equal(illustration({title:'青池',location:'白金青い池'}),'blue');
+});

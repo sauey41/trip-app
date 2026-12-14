@@ -1,18 +1,29 @@
+import {illustration,estimatedPairs} from './journey.js';
 import {api,esc,mapUrl} from './shared.js';
-import {timelineItems,pruneRouteGroups} from './branches.js';
+import {activeStops,timelineItems,pruneRouteGroups} from './branches.js';
 import {googlePlaceLink,placeFromLink} from './place-links.js';
 
 export const navigationUrl = place => googlePlaceLink(place.mapLink) || (place.location ? mapUrl(place.location) : '');
 
-export function placeThumb(place, key='', {photos=true}={}) {
+export function placeThumb(place, key='', {photos=true,city=''}={}) {
  const photo = photos && place.photos?.[0];
  let src = photo ? '/api/photos/'+encodeURIComponent(photo.id) : '';
+ const picture=illustration(place,city);
+ const fallback=picture?'/assets/places/'+picture+'.jpg':'';
  if (!src && key && place.location && !/^(待定|待确认|以.+为准)/.test(place.location)) {
   const params = new URLSearchParams({center:place.location,zoom:'15',size:'160x160',scale:'2',
    markers:'size:small|color:blue|'+place.location,key});
   src = 'https://maps.googleapis.com/maps/api/staticmap?'+params;
  }
- return `<span class="place-thumb" aria-hidden="true"><span>⌖</span>${src?`<img src="${esc(src)}" alt="" loading="lazy" referrerpolicy="origin">`:''}</span>`;
+ if(!src)src=fallback;
+ return `<span class="place-thumb" title="${photo?'行程照片':src===fallback?'地点、区域或活动示意图':'地图预览'}"><span aria-hidden="true">⌖</span>${src?`<img src="${esc(src)}" data-fallback="${esc(fallback)}" alt="" loading="lazy" referrerpolicy="origin">`:''}</span>`;
+}
+
+export function restoreThumbnail(event){
+ const image=event.target;
+ if(!image.matches('.place-thumb img'))return;
+ if(image.dataset.fallback&&image.getAttribute('src')!==image.dataset.fallback)image.src=image.dataset.fallback;
+ else image.hidden=true;
 }
 
 export function moveItem(items, from, to) {
@@ -44,14 +55,14 @@ export function createPlanner({getContext,onSaved,getMapKey}) {
  }
  dialog.addEventListener('cancel',event=>{event.preventDefault();close();});
  dialog.addEventListener('close',()=>{editing=null;draft=null;drag=null;});
- dialog.addEventListener('error',event=>{if(event.target.matches('.place-thumb img'))event.target.hidden=true;},true);
+ dialog.addEventListener('error',restoreThumbnail,true);
  const headers=()=>({'Content-Type':'application/json','X-CSRF-Token':context.csrf});
  const labelDay=(d,i)=>`第 ${i+1} 天 ${d.date?d.date.slice(5):''} · ${d.city}`;
  function formMarkup(){
   const stop=selectedStop()||editing.values||{};
   const existing=!!editing.stopId;
   return `<form id="planner-place-form" class="planner-form">
-   <h3>${existing?'编辑地点':'添加地点'}</h3>
+   <h3 class="wide">${existing?'编辑地点':'添加地点'}</h3>
    ${existing?'':`<label class="wide">一句话速记 <textarea name="quick" maxlength="500" rows="2" placeholder="下午三点去札幌啤酒博物馆，留一个小时"></textarea></label>
    ${button('ai','用 MiMo 整理')}`}
    <label class="wide">Google 地图链接 <input name="mapLink" type="url" maxlength="2048" value="${esc(stop.mapLink||'')}" placeholder="粘贴地图的分享链接"></label>
@@ -60,6 +71,7 @@ export function createPlanner({getContext,onSaved,getMapKey}) {
    <label class="wide">导航地点 <input name="location" maxlength="300" value="${esc(stop.location||'')}"></label>
    <label>开始时间 <input name="time" type="time" value="${esc(stop.time||'')}"></label>
    <label>结束时间 <input name="endTime" type="time" value="${esc(stop.endTime||'')}"></label>
+   <label class="wide">从上一站到这里 · 交通方式和用时 <input name="transport" maxlength="4000" placeholder="例如地铁约 25 分钟" value="${esc(stop.transport)}"></label>
    <label class="wide">安排 <textarea name="description" maxlength="10000" rows="3">${esc(stop.description||'')}</textarea></label>
    <div class="planner-form-buttons wide">${button('cancel-form','取消')}<button class="planner-primary" type="submit">${existing?'应用修改':'加入当天'}</button></div>
   </form>`;
@@ -74,7 +86,7 @@ export function createPlanner({getContext,onSaved,getMapKey}) {
  }
  function stopMarkup(stop,nested=false){
   const identity=`data-stop="${esc(stop.id)}"`;
-  return `<div class="plan-stop-main">${placeThumb(stop,getMapKey())}<div><strong>${esc(stop.title)}</strong><small>${esc([stop.time,stop.endTime].filter(Boolean).join('–')||'时间待定')}</small></div></div>
+  return `<div class="plan-stop-main">${placeThumb(stop,getMapKey(),{city:day().city})}<div><strong>${esc(stop.title)}</strong><small>${esc([stop.time,stop.endTime].filter(Boolean).join('–')||'时间待定')}</small></div></div>
    <div class="plan-row-actions">${button('edit','编辑',identity)}${button('remove','移除',identity)}
    ${!nested&&draft.days.length>1?`<label class="plan-move-label"><span class="sr-only">移动 ${esc(stop.title)}</span><select data-move-stop="${esc(stop.id)}"><option value="">移到另一天</option>${draft.days.map((d,i)=>i===dayIndex?'':`<option value="${i}">${esc(labelDay(d,i))}</option>`).join('')}</select></label>`:''}</div>
    ${shopsMarkup(stop)}`;
@@ -91,6 +103,10 @@ export function createPlanner({getContext,onSaved,getMapKey}) {
     <label>${current?'修改日期':'日期'} <input name="date" type="date" value="${esc(current?.date)}"></label>
     <label class="wide">城市或路线 <input name="city" required maxlength="180" value="${esc(current?.city)}"></label>
     <div class="planner-form-buttons wide">${button('cancel-form','取消')}<button type="submit" class="planner-primary">${current?'应用日期':'添加一天'}</button></div></form>`;
+  }else if(editing?.type==='estimates'){
+   body.innerHTML=`<form id="estimate-form"><h3>预计路程时间</h3><p>MiMo 按地点和交通方式估算，实际用时受班次和路况影响。勾选要保留的建议。</p>
+    ${editing.values.map((value,index)=>`<label class="estimate-choice"><input type="checkbox" checked name="pair" value="${index}"><span>${esc(value.from)} → ${esc(value.to)}<strong>${esc(value.mode)} · 约 ${value.minutes} 分钟</strong></span></label>`).join('')}
+    <div class="planner-form-buttons">${button('cancel-form','取消')}<button type="submit" class="planner-primary">应用所选建议</button></div></form>`;
   }else if(editing?.type==='shop'){
    const shop=selectedShop();
    body.innerHTML=top+`<form id="planner-shop-form" class="planner-form"><h3 class="wide">${shop?'编辑店铺':'添加店铺'}</h3>
@@ -102,7 +118,9 @@ export function createPlanner({getContext,onSaved,getMapKey}) {
    body.innerHTML=top+formMarkup();
   }else{
    const list=d?timelineItems(d):[];
-   body.innerHTML=top+`<p class="planner-hint">拖动 ⠿ 调整顺序。时间可以在地点内修改。</p><ol class="plan-list" data-list="timeline">${list.map((item,i)=>{
+   const missing=d?estimatedPairs(activeStops(d)).length:0;
+   const estimateButton=missing?button('estimate','MiMo 估算交通 · '+Math.min(missing,40)+' 段'):'';
+   body.innerHTML=top+estimateButton+`<p class="planner-hint">拖动 ⠿ 调整顺序。时间可以在地点内修改。</p><ol class="plan-list" data-list="timeline">${list.map((item,i)=>{
     if(item.stop)return row(i,stopMarkup(item.stop));
     const g=item.group;
     const details=`<details data-plan-details="group:${esc(g.id)}"><summary>${esc(g.title)} · ${g.options.length} 个方案</summary>${g.options.map(o=>
@@ -193,7 +211,14 @@ export function createPlanner({getContext,onSaved,getMapKey}) {
   event.preventDefault();
   if(busy)return;
   const data=new FormData(event.target);
-  if(event.target.id==='planner-day-form'){
+  if(event.target.id==='estimate-form'){
+   const selected=data.getAll('pair');
+   if(!selected.length){updateStatus('请先选择要应用的路段');return;}
+   for(const index of selected){
+    const {stopId,...estimate}=editing.values[Number(index)];
+    day().stops.find(s=>s.id===stopId).travelEstimate=estimate;
+   }
+  }else if(event.target.id==='planner-day-form'){
    const date=data.get('date'),city=data.get('city').trim();
    if(!city){updateStatus('请输入城市或路线');return;}
    const current=editing.existing?day():null;
@@ -220,7 +245,7 @@ export function createPlanner({getContext,onSaved,getMapKey}) {
    if(selectedShop())Object.assign(selectedShop(),shop);
    else (parent.shops??=[]).push(shop);
   }else{
-   const values=Object.fromEntries(['title','location','mapLink','time','endTime','description'].map(k=>[k,data.get(k).trim()]));
+   const values=Object.fromEntries(['title','location','mapLink','time','endTime','transport','description'].map(k=>[k,data.get(k).trim()]));
    if(!values.title){updateStatus('请输入地点或活动名称');return;}
    if(values.mapLink&&!googlePlaceLink(values.mapLink)){updateStatus('请粘贴 Google 地图分享链接');return;}
    const stop=selectedStop();
@@ -242,6 +267,20 @@ export function createPlanner({getContext,onSaved,getMapKey}) {
     dirty=false;dialog.close();onSaved(context.id,result,savedDay);
    }catch(error){updateStatus(error.status===409?'行程已被其他人更新。请关闭编辑器、刷新后再调整。':error.message);}
    finally{busy=false;b.disabled=false;}
+   return;
+  }
+  if(action==='estimate'){
+   const pairs=estimatedPairs(activeStops(day()));
+   if(!pairs.length)return;
+   busy=true;body.inert=true;updateStatus('MiMo 正在按相邻地点和交通方式估算…');
+   try{
+    const {suggestions}=await api('/api/trips/'+context.id+'/travel-estimates',{method:'POST',headers:headers(),
+     body:JSON.stringify({city:day().city,pairs:pairs.slice(0,40).map(({from,to,transport})=>({from,to,transport:transport.slice(0,160)}))})});
+    if(!suggestions.length){updateStatus('地点不够明确，请先填写导航地点或手动补充用时。');return;}
+    editing={type:'estimates',values:suggestions.map(({index,mode,minutes})=>({...pairs[index],mode,minutes}))};
+    updateStatus('确认后再保存行程');render();
+   }catch(error){updateStatus(error.message);}
+   finally{busy=false;body.inert=false;}
    return;
   }
   if(action==='map'||action==='ai'){
@@ -270,7 +309,7 @@ export function createPlanner({getContext,onSaved,getMapKey}) {
    return;
   }
   if(hasFormChanges()&&!window.confirm('放弃正在填写的内容？'))return;
-  if(action==='cancel-form'){editing=null;render();return;}
+  if(action==='cancel-form'){editing=null;updateStatus(dirty?'有未保存的修改':'');render();return;}
   if(action==='new-day')editing={type:'day'};
   if(action==='edit-day')editing={type:'day',existing:true};
   if(action==='add')editing={optionId:b.dataset.option};
@@ -294,11 +333,13 @@ export function createPlanner({getContext,onSaved,getMapKey}) {
   }
   render();
  });
- return {open(){
+ return {open(stopId,estimate=false){
   if(dialog.open)return;
   context=getContext();draft=structuredClone(context.trip);dayIndex=context.dayIndex;
-  editing=draft.days.length?null:{type:'day'};dirty=false;busy=false;changedTimeOrder=false;openDetails=new Set();body.replaceChildren();
+  editing=stopId?{stopId}:draft.days.length?null:{type:'day'};dirty=false;busy=false;changedTimeOrder=false;openDetails=new Set();body.replaceChildren();
   updateStatus('');render();dialog.showModal();
+  if(stopId)body.querySelector('[name=transport]').focus();
+  if(estimate)body.querySelector('[data-plan-action="estimate"]')?.click();
  }};
 }
 

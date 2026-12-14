@@ -9,7 +9,8 @@ import {ownsRecord,recordVisibilityLabel} from './record-privacy.js';
 import {applyTripTheme} from './theme.js';
 import {activeStops,timelineItems} from './branches.js';
 import {branchCard} from './branch-view.js';
-import {createPlanner,createTripStarter,placeThumb,navigationUrl} from './planner.js';
+import {legRow,estimatedPairs} from './journey.js';
+import {createPlanner,createTripStarter,placeThumb,navigationUrl,restoreThumbnail} from './planner.js';
 import {createTemplateShare} from './template-copy.js';
 applyTripTheme();
 const paths={calendar:'M5 3v4m14-4v4M3 10h18M5 5h14a2 2 0 0 1 2 2v13H3V7a2 2 0 0 1 2-2Zm2 9h2m4 0h2m-8 4h2m4 0h2',plane:'m22 2-7 20-4-9-9-4 20-7ZM11 13 22 2',ticket:'M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4V5Zm12 0v3m0 3v2m0 3v3',walk:'M7 5h10a4 4 0 0 1 0 8H7a4 4 0 0 0 0 8h10M7 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm10 16a3 3 0 1 0 0 6 3 3 0 0 0 0-6',map:'m3 5 6-3 6 3 6-3v17l-6 3-6-3-6 3V5Zm6-3v17m6-14v17',hotel:'M3 21V7h18v14M7 7V3h10v4M8 11h1m6 0h1m-8 4h1m6 0h1m-6 6v-3h4v3',museum:'m2 8 10-6 10 6H2Zm3 3v8m7-8v8m7-8v8M2 22h20',arrow:'M7 17 17 7M7 7h10v10',check:'m5 12 4 4L19 6M3 3h18v18H3z',chat:'M4 4h16v12H9l-5 4V4Zm4 5h8m-8 3h5'};
@@ -30,31 +31,83 @@ const destination=()=>{const raw=(trip.cityTo||trip.days[0]?.city||'目的地').
 function renderStats(){document.querySelector('.stats').innerHTML=`<span>${icon('calendar')}${trip.days.length} 天行程</span><span>${icon('walk')}${esc(trip.travelers)}</span><span class="pending-stat">${icon('check')}${pendingPreparationCount(trip)} 项待办</span>`;}
 function tipText(value){return String(value||'').split(/\n+/).map(line=>line.trim()).filter(Boolean).map(line=>{const match=/^([^：:\d]{1,12})[:：]\s*/.exec(line);return `<p>${match?`<strong>${esc(match[1])}：</strong>${esc(line.slice(match[0].length))}`:esc(line)}</p>`;}).join('');}
 const titleHtml=value=>esc(value).replace(/(商店|酒店|车站|餐厅|商场|美术馆|博物馆|咖啡馆|书店|公园|教堂|会场|机场|码头)/g,'<span class="keep-together">$1</span>');
-function shopList(shops){return shops?.length?`<section class="shop-section"><strong>逛店顺序</strong><ul class="shop-list">${shops.map(shop=>{const name=String(shop.name||''),cut=name.lastIndexOf(' '),characters=[...name],splitChinese=cut<0&&/\p{Script=Han}/u.test(name)&&characters.length>4,lead=cut>0?name.slice(0,cut+1):splitChinese?characters.slice(0,-4).join(''):'',tail=cut>0?name.slice(cut+1):splitChinese?characters.slice(-4).join(''):name;return `<li>${shop.location?placeThumb(shop,staticMapKey,{photos:false}):'<svg class="shop-bullet" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 14.5 8 8 14.5 1.5 8Z"/></svg>'}<div class="shop-copy"><div class="shop-heading">${shop.tag?`<span class="shop-tag">${esc(shop.tag)}</span>`:''}<span class="shop-name">${esc(lead)}<span class="shop-tail">${esc(tail)}${shop.location?`<a class="shop-map" href="${esc(mapUrl(shop.location))}" target="_blank" rel="noopener noreferrer" aria-label="导航到 ${esc(shop.name)}" title="导航到 ${esc(shop.name)}">${icon('map')}</a>`:''}</span></span></div>${shop.detail?`<p>${esc(shop.detail)}</p>`:''}</div></li>`;}).join('')}</ul></section>`:'';}
-function stopCard(s,index,stops,preview=false){
- const preparations=s.preparations||[],photos=s.photos||[];
- const actions=[(s.mapLink||(s.layout==='area'?!!s.location:shouldShowStopMap(stops,index)))?link(navigationUrl(s),'地图导航','map-link stop-action'):'',s.url?link(s.url,'参考链接','map-link stop-action'):''].filter(Boolean).join('');
- const progress=s.progress??(s.status==='done'?'completed':'upcoming'),updated=s.progressUpdatedAt?new Date(s.progressUpdatedAt).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'';
- const folded=collapsedStops.has(s.id);
- return `<article class="stop progress-${progress} ${folded?'is-folded':''}">
-  <div class="time"><strong>${esc(s.time)||'待定'}</strong><span class="${s.endTime?'time-end':'time-kind'}">${esc(s.endTime?s.endTime:labels[s.kind])}</span></div>
-  <div class="marker">${icon(s.kind==='flight'?'plane':s.kind)}</div>
-  <div class="stop-content">
-   <div class="stop-title">${(s.location||s.mapLink||photos.length)?placeThumb(s,staticMapKey):''}<h3>${titleHtml(s.title)}</h3><span class="badge">${labels[s.status]}</span></div>
-   <div class="stop-progress-row">${(canEdit()&&!preview)?`<label>行程进度 <select data-stop-progress="${esc(s.id)}" aria-label="${esc(s.title)}的行程进度">${['upcoming','completed','incomplete'].map(value=>`<option value="${value}" ${value===progress?'selected':''}>${labels[value]}</option>`).join('')}</select></label>`:`<span class="stop-view-status">行程进度 · ${preview?'方案预览 · 尚未采用':labels[progress]}</span>`}<button type="button" class="stop-fold-button" data-toggle-stop="${esc(s.id)}" aria-expanded="${!folded}">${folded?'展开详情 ＋':'收起详情 −'}</button>${updated?`<time>更新于 ${esc(updated)}${s.progressUpdatedBy==='ai'?' · AI':''}</time>`:''}</div>
-   <div class="stop-body" ${folded?'hidden':''}>
-   ${s.transport?`<div class="stop-summary"><p class="route-copy"><strong>路线</strong><span class="route-value">${esc(s.transport)}</span></p></div>`:''}
-   ${s.transport&&(s.description||s.tips||s.cost||s.shops?.length)?'<div class="stop-divider" aria-hidden="true"></div>':''}
-   ${s.layout!=='area'&&s.description?`<section class="stop-detail"><strong>摘要：</strong><p>${esc(s.description)}</p></section>`:''}
-   ${shopList(s.shops)}
-   ${s.tips||s.cost?`<aside class="stop-tip">${tipText(s.tips)}${s.cost?`<p><strong>参考价：</strong>${esc(s.cost)}</p>`:''}</aside>`:''}
-   ${preparationList(preparations,{stopId:s.id,editable:canEdit()&&!preview})}
-   ${photos.length?`<section class="photo-reference"><strong>图片参考</strong><div class="photo-grid">${photos.map(p=>`<button type="button" class="photo-thumb" data-photo="${esc(p.id)}" data-photo-name="${esc(p.caption||p.name)}" aria-label="查看${esc(p.caption||'图片')}原图"><img src="/api/photos/${esc(p.id)}" alt="${esc(p.caption||p.name)}" loading="lazy"></button>`).join('')}</div></section>`:''}
-   ${(s.extensions||[]).map(ext=>`<details class="plan-b"><summary>${esc(ext.title)}</summary><p>${esc(ext.body)}</p></details>`).join('')}
-   ${s.alternative?`<details class="plan-b"><summary>其他提示</summary><p>${esc(s.alternative)}</p></details>`:''}${s.source?`<small class="source">${esc(s.source)}</small>`:''}
-   ${actions?`<div class="stop-actions">${actions}</div>`:''}
+function shopList(shops){return shops?.length?`<section class="shop-section"><strong>逛店顺序</strong><ul class="shop-list">${shops.map(shop=>{const name=String(shop.name||''),cut=name.lastIndexOf(' '),characters=[...name],splitChinese=cut<0&&/\p{Script=Han}/u.test(name)&&characters.length>4,lead=cut>0?name.slice(0,cut+1):splitChinese?characters.slice(0,-4).join(''):'',tail=cut>0?name.slice(cut+1):splitChinese?characters.slice(-4).join(''):name;return `<li>${placeThumb(shop,staticMapKey,{photos:false})}<div class="shop-copy"><div class="shop-heading">${shop.tag?`<span class="shop-tag">${esc(shop.tag)}</span>`:''}<span class="shop-name">${esc(lead)}<span class="shop-tail">${esc(tail)}${shop.location?`<a class="shop-map" href="${esc(mapUrl(shop.location))}" target="_blank" rel="noopener noreferrer" aria-label="导航到 ${esc(shop.name)}" title="导航到 ${esc(shop.name)}">${icon('map')}</a>`:''}</span></span></div>${shop.detail?`<p>${esc(shop.detail)}</p>`:''}</div></li>`;}).join('')}</ul></section>`:'';}
+function stopCard(s,index,stops,preview=false,previous=stops[index-1]){
+ const photos=s.photos||[];
+ const progress=s.progress??(s.status==='done'?'completed':'upcoming');
+ const updated=s.progressUpdatedAt?new Date(s.progressUpdatedAt).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+ const editable=canEdit()&&!preview;
+ const folded=collapsedStops.has(s.id)&&!preview;
+ const map=(s.mapLink||(s.layout==='area'?!!s.location:shouldShowStopMap(stops,index)))?link(navigationUrl(s),'地图导航','map-link stop-action'):'';
+ const reference=s.url?link(s.url,'参考链接','map-link stop-action'):'';
+ const summary=s.layout!=='area'&&s.description?s.description:'';
+ const tips=s.tips||s.cost?`<aside class="stop-tip">${tipText(s.tips)}${s.cost?`<p><strong>参考价：</strong>${esc(s.cost)}</p>`:''}</aside>`:'';
+ const checklist=preparationList(s.preparations,{stopId:s.id,editable});
+ const gallery=photos.length?`<section class="photo-reference"><strong>图片参考</strong><div class="photo-grid">${photos.map(p=>`<button type="button" class="photo-thumb" data-photo="${esc(p.id)}" data-photo-name="${esc(p.caption||p.name)}" aria-label="查看${esc(p.caption||'图片')}原图"><img src="/api/photos/${esc(p.id)}" alt="${esc(p.caption||p.name)}" loading="lazy"></button>`).join('')}</div></section>`:'';
+ const extensions=(s.extensions||[]).map(ext=>`<details class="plan-b"><summary>${esc(ext.title)}</summary><p>${esc(ext.body)}</p></details>`).join('');
+ const actions=map||reference?'<div class="stop-actions">'+map+reference+'</div>':'';
+ const detail=`${summary?`<p class="journey-summary">${esc(summary)}</p>`:''}
+  ${shopList(s.shops)}${tips}${checklist}${gallery}${extensions}
+  ${s.alternative?`<details class="plan-b"><summary>其他提示</summary><p>${esc(s.alternative)}</p></details>`:''}
+  ${s.source?`<small class="source">${esc(s.source)}</small>`:''}${actions}`.trim();
+ const control=editable?`<select class="journey-status" data-stop-progress="${esc(s.id)}" aria-label="${esc(s.title)}的行程进度">${['upcoming','completed','incomplete'].map(value=>`<option value="${value}" ${value===progress?'selected':''}>${labels[value]}</option>`).join('')}</select>`:
+  `<span class="journey-status">${preview?'备选':labels[progress]}</span>`;
+ const time=s.time?[s.time,s.endTime].filter(Boolean).join(' – '):s.endTime?'截至 '+s.endTime:'时间待定';
+ const tag=s.status==='confirmed'||s.status==='optional'?labels[s.status]:'';
+ return legRow(previous,s,{editable,first:!previous})+`<article class="journey-card progress-${progress}" id="stop-${esc(s.id)}">
+  <div class="journey-top">
+   ${placeThumb(s,staticMapKey,{city:trip.days[selected].city})}
+   <div class="journey-name">
+    <div class="journey-meta"><strong>${esc(time)}</strong>${control}</div>
+    <h3>${titleHtml(s.title)}</h3>
+    ${tag||updated?`<small>${esc([tag,updated?'更新于 '+updated+(s.progressUpdatedBy==='ai'?' · AI':''):''].filter(Boolean).join(' · '))}</small>`:''}
    </div>
-  </div></article>`;
+  </div>
+  ${detail?`<div class="journey-body" id="body-${esc(s.id)}" ${folded?'hidden':''}>${detail}</div>
+   <button type="button" class="journey-fold" data-toggle-stop="${esc(s.id)}" aria-expanded="${!folded}" aria-controls="body-${esc(s.id)}">${folded?'展开详情':'收起'}</button>`:''}
+ </article>`;
+}
+function itinerary(d,weekday){
+ const active=activeStops(d),done=active.filter(s=>s.progress==='completed').length;
+ const indexById=new Map(active.map((s,i)=>[s.id,i]));
+ const rows=timelineItems(d).map(item=>{
+  if(item.stop)return stopCard(item.stop,indexById.get(item.stop.id),active);
+  const previous=previousToBranch(d,item.group);
+  return branchCard(item.group,d,{editable:canEdit(),icon,renderStop:(s,i,list,preview)=>
+   stopCard(s,i,list,preview,i?list[i-1]:previous)});
+ });
+ const theme=d.theme.replace(/（DAY\s*\d+）|^DAY\s*\d+\s*/ig,'').trim();
+ const folded=active.length>0&&active.every(s=>collapsedStops.has(s.id));
+ const navigation=active.map((s,i)=>`<button type="button" data-jump="${esc(s.id)}"><b>${esc(s.time)||'待定'}</b><span>${esc(s.title.replace(/（[^（）]+）$/,'')||s.title)}</span></button>`).join('');
+ return `<div class="day-layout"><aside class="day-info">
+  <div class="day-label">DAY ${String(selected+1).padStart(2,'0')} <span>${esc(weekday)}</span>
+   ${active.length?'<button type="button" data-day-fold="'+(folded?'expand':'fold')+'">'+(folded?'展开全部':'精简浏览')+'</button>':''}</div>
+  <h2>${esc(d.city)}</h2>
+  ${theme&&theme!==d.city?`<p class="day-theme">${esc(theme)}</p>`:''}
+  ${d.intro?`<p class="day-intro">${esc(d.intro)}</p>`:''}
+  <div class="day-meter"><span>已完成 ${done} / ${active.length} 站</span>
+   ${canEdit()&&estimatedPairs(active).length?'<button type="button" class="estimate-day" data-estimate-day>MiMo 估算路程时间</button>':''}</div>
+  <progress value="${done}" max="${active.length||1}" aria-label="今日进度"></progress>
+  ${planningEntry()}
+  <nav class="stop-index" aria-label="跳转到地点">${navigation}</nav>
+ </aside><section class="journey-list" aria-label="当日安排">
+ ${d.demo?'<div class="demo-banner"><strong>分支行程交互演示</strong><br>以下为虚构示例，仅用于体验路线选择。</div>':''}
+ ${rows.join('')||empty('这一天还没有安排。')}</section></div>`;
+}
+function previousToBranch(day,group){
+ const ids=new Set(group.options.flatMap(option=>option.stopIds));
+ const start=day.stops.findIndex(s=>ids.has(s.id));
+ return activeStops(day).filter(s=>day.stops.indexOf(s)<start).at(-1);
+}
+function dailyMap(day){
+ const stops=activeStops(day);
+ const entries=stops.map((s,i)=>{
+  const href=navigationUrl(s),name=href?'a':'div';
+  return legRow(stops[i-1],s,{editable:canEdit()})+`<${name} class="journey-place" ${href?`href="${esc(href)}" target="_blank" rel="noopener noreferrer"`:''}>
+   ${placeThumb(s,staticMapKey,{city:day.city})}<div><small>${esc(s.time)||'时间待定'}</small>
+   <h3>${esc(s.title)}</h3>${s.location?`<p>${esc(s.location)}</p>`:''}</div>${href?icon('arrow'):''}</${name}>`;
+ });
+ return heading(day?.city||'地图','每日路线')+'<div class="journey-list map-sequence">'+(entries.join('')||empty('这一天还没有地点。'))+'</div>';
 }
 const ticketLabels={flight:'机票',transport:'车票',hotel:'酒店',admission:'门票'};
 function recordDetails(record){const author=participants.find(p=>p.id===record.ownerId);return `<p class="record-visibility">${ownsRecord(record,session.userId)?'我上传':esc(author?.displayName||author?.username||'同行者')+'上传'} · ${recordVisibilityLabel(record)}</p>${record.endDate?`<p>至 ${esc(record.endDate)}</p>`:''}${record.reference?`<p><strong>确认号</strong> ${esc(record.reference)}</p>`:''}${record.cost?`<p>${esc(record.cost)}</p>`:''}${record.notes?`<p>${esc(record.notes)}</p>`:''}<div class="stop-links">${record.location?link(mapUrl(record.location),'查看地点'):''}${link(record.url,'参考链接')}${attachment(record.attachment)}</div>`;}
@@ -64,12 +117,11 @@ function recordFilters(){return `<div class="record-filters" aria-label="资料�
 const filteredRecords=key=>trip[key].filter(record=>recordFilter!=='mine'||ownsRecord(record,session.userId));
 content.addEventListener('click',event=>{const button=event.target.closest('[data-record-filter]');if(!button)return;recordFilter=button.dataset.recordFilter;render();});
 function render(){if(view!=='chat')chat.hide();const d=trip.days[selected];renderStats();document.querySelector('.days').hidden=!['itinerary','map'].includes(view);
- document.querySelector('.days').innerHTML=trip.days.map((d,i)=>`<button class="day ${i===selected?'active':''}" data-day="${i}" aria-pressed="${i===selected}"><strong>${(d.demo?'演示日':dateLabel(d.date))}</strong><span>${esc(d.city)}</span></button>`).join('');
+ document.querySelector('.days').innerHTML=trip.days.map((d,i)=>`<button class="day ${i===selected?'active':''}" data-day="${i}" aria-pressed="${i===selected}"><strong>${d.demo?'演示日':d.date?dateLabel(d.date):'第 '+(i+1)+' 天'}</strong><span>${esc(d.city.split('→').at(-1).split('（')[0].trim())}</span></button>`).join('');
  document.querySelector('.bottom-nav').innerHTML=tabs.filter(([id])=>id!=='chat'||canEdit()).map(([id,img,label])=>`<button data-view="${id}" ${id===view?'aria-current="page"':''}>${icon(img)}<span>${label}</span></button>`).join('');
  if(view==='itinerary'){if(!d){content.innerHTML=planningEntry()+empty('旅行还没有安排。');return;}const weekday=d.date?new Date(d.date+'T12:00:00').toLocaleDateString('zh-CN',{weekday:'long'}):'日期待定';
-  const currentStops=activeStops(d),counts={upcoming:0,completed:0,incomplete:0};for(const stop of currentStops)counts[stop.progress==='completed'?'completed':stop.progress==='incomplete'?'incomplete':'upcoming']++;
-  content.innerHTML=planningEntry()+(d.demo?'<div class="demo-banner"><strong>分支行程交互演示</strong><br>以下为虚构示例，仅用来体验路线选择，不代表正式安排、预约或已核实的游玩建议。</div>':'')+`<p class="weekday">${esc(weekday)}<span>DAY ${String(selected+1).padStart(2,'0')} / ${String(trip.days.length).padStart(2,'0')}</span></p>`+heading(d.cityEn||d.city,d.cityEn?d.city:'当日安排',d.theme)+`<p class="intro">${esc(d.intro)}</p><div class="day-progress"><strong>当前路线 ${currentStops.length} 站</strong><span>未到达 ${counts.upcoming}</span><span>已完成 ${counts.completed}</span><span>未完成 ${counts.incomplete}</span></div>`+(d.stops.length?`<div class="timeline">${timelineItems(d).map(item=>item.group?branchCard(item.group,d,{editable:canEdit(),renderStop:stopCard,icon,participants}):stopCard(item.stop,currentStops.findIndex(s=>s.id===item.stop.id),currentStops)).join('')}</div>`:empty('这一天还没有安排，留一点空白给旅途。'));}
- if(view==='map')content.innerHTML=heading('Explore','每日地点',d?.theme||'')+`<p class="intro">${d?dateLabel(d.date):''} · 点击地点，打开地图导航。</p>`+(activeStops(d).some(s=>navigationUrl(s))?`<div class="places">${activeStops(d).filter(s=>navigationUrl(s)).map((s,i)=>`<a class="place" href="${esc(navigationUrl(s))}" target="_blank" rel="noopener noreferrer">${placeThumb(s,staticMapKey)}<div><small>${esc(s.time)}</small><h3>${esc(s.title)}</h3><p>${esc(s.location)}</p></div>${icon('arrow')}</a>`).join('')}</div>`:empty('这一天还没有地点。'));
+  content.innerHTML=itinerary(d,weekday);}
+ if(view==='map')content.innerHTML=dailyMap(d);
  if(view==='bookings'){const records=filteredRecords('bookings'),active=records.filter(b=>!b.used),used=records.filter(b=>b.used);content.innerHTML=heading('预订','餐厅、参观与服务')+`<p class="intro">只展示你有权查看的资料；个人资料不会随行程自动分享。已使用的记录可展开查看。</p>`+recordFilters()+(active.length?`<div class="reservation-grid">${active.map(reservationCard).join('')}</div>`:used.length?'<p class="muted">当前预订均已使用。</p>':empty('还没有预订记录。'))+(used.length?`<details class="used-bookings"><summary>已核销 / 已使用 · ${used.length} 项 <span>点击展开</span></summary><div class="reservation-grid">${used.map(reservationCard).join('')}</div></details>`:'');}
  if(view==='tickets')content.innerHTML=heading('票券','出行与入场凭证')+`<p class="intro">只展示你自己的资料和同行者授权给你的机票、酒店等凭证。</p>`+recordFilters()+(filteredRecords('tickets').length?`<div class="reservation-grid">${filteredRecords('tickets').map(ticketCard).join('')}</div>`:empty('还没有票券或确认单。'));
  if(view==='chat')void chat.show();
@@ -87,19 +139,39 @@ const planner=createPlanner({getContext:editorContext,getMapKey:()=>staticMapKey
 const templateShare=createTemplateShare(editorContext);
 const tripStarter=createTripStarter(()=>session.csrf,id=>{location.href=tripPath(id)+'?plan=1';});
 content.addEventListener('click',event=>{
+ const fold=event.target.closest('[data-day-fold]');
+ if(fold){
+  for(const stop of activeStops(trip.days[selected])){
+   if(fold.dataset.dayFold==='expand')collapsedStops.delete(stop.id);
+   else collapsedStops.add(stop.id);
+  }
+  render();
+  return;
+ }
+ const edit=event.target.closest('[data-edit-leg]');
+ if(edit&&canEdit())planner.open(edit.dataset.editLeg);
+ if(event.target.closest('[data-estimate-day]')&&canEdit())planner.open(null,true);
+ const jump=event.target.closest('[data-jump]');
+ if(jump)document.getElementById('stop-'+jump.dataset.jump)?.scrollIntoView({block:'center'});
  if(event.target.closest('[data-open-planner]')&&canEdit())planner.open();
  if(event.target.closest('[data-open-template]')&&permission==='owner')void templateShare.open();
  if(event.target.closest('[data-new-trip]')&&session)tripStarter.open();
 });
-content.addEventListener('error',event=>{if(event.target.matches('.place-thumb img'))event.target.hidden=true;},true);
+content.addEventListener('error',restoreThumbnail,true);
 const chat=createChatUI(content,{getTripId:()=>tripId,getUserId:()=>session.userId||session.username,getCsrf:()=>session.csrf,onTripChanged:async id=>{if(id!==tripId)return;const request=tripRequest,result=await api('/api/trips/'+id);if(request!==tripRequest||id!==tripId)return;trip=result.trip;revision=result.revision;for(const stop of trip.days.flatMap(day=>day.stops))if(['completed','incomplete'].includes(stop.progress))collapsedStops.add(stop.id);if(view==='chat')renderStats();else render();}});
 content.addEventListener('click',event=>{const button=event.target.closest('[data-route-toggle]');if(!button)return;const panel=button.closest('[data-branch-card]')?.querySelector('.other-routes');if(!panel)return;const expanded=panel.hidden;panel.hidden=!expanded;button.setAttribute('aria-expanded',String(expanded));button.textContent=expanded?'收起方案':canEdit()?'切换方案':'比较方案';});
 content.addEventListener('click',async event=>{const button=event.target.closest('[data-route-group]');if(!button||branchSaving||!canEdit())return;branchSaving=true;const request=tripRequest,id=tripId;button.disabled=true;button.textContent='正在保存选择…';try{const result=await api('/api/trips/'+id+'/route-groups/'+button.dataset.routeGroup,{method:'PATCH',headers:{'Content-Type':'application/json','X-CSRF-Token':session.csrf},body:JSON.stringify({optionId:button.dataset.routeOption,revision})});if(request!==tripRequest)return;trip=result.trip;revision=result.revision;render();const card=content.querySelector('[data-branch-card="'+button.dataset.routeGroup+'"]');card?.querySelector('.branch-heading')?.scrollIntoView({block:'nearest'});card?.querySelector('[data-route-toggle]')?.focus({preventScroll:true});}catch(error){if(request===tripRequest){if(error.status===409){const result=await api('/api/trips/'+id);trip=result.trip;revision=result.revision;}render();alert(error.message);}}finally{branchSaving=false;}});
 const sharing=createSharingUI({getTripId:()=>tripId,getTripTitle:()=>trip.title,getCsrf:()=>session.csrf});
-document.querySelector('.days').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(!b)return;selected=Number(b.dataset.day);render();const active=document.querySelector(`[data-day="${selected}"]`);active.focus({preventScroll:true});active.scrollIntoView({block:'nearest',inline:'center'});});
+document.querySelector('.days').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(!b)return;const wasScrolled=document.querySelector('.days').getBoundingClientRect().top<=1;selected=Number(b.dataset.day);render();if(wasScrolled)content.scrollIntoView({block:'start'});const active=document.querySelector(`[data-day="${selected}"]`);active.focus({preventScroll:true});active.scrollIntoView({block:'nearest',inline:'center'});});
 document.querySelector('.bottom-nav').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(!b)return;view=b.dataset.view;render();content.focus({preventScroll:true});content.scrollIntoView({block:'start'});});
 content.addEventListener('change',async e=>{const progress=e.target.closest('[data-stop-progress]');if(progress){const request=tripRequest;progress.disabled=true;try{const result=await api(`/api/trips/${tripId}/stops/${progress.dataset.stopProgress}/progress`,{method:'PATCH',headers:{'Content-Type':'application/json','X-CSRF-Token':session.csrf},body:JSON.stringify({progress:progress.value})});if(request!==tripRequest)return;const stop=trip.days.flatMap(d=>d.stops).find(s=>s.id===progress.dataset.stopProgress);revision=result.revision;if(stop)Object.assign(stop,result);collapsedStops.add(progress.dataset.stopProgress);render();}catch(error){progress.disabled=false;alert(error.message);}return;}const input=e.target.closest('[data-preparation]');if(!input)return;const request=tripRequest;input.disabled=true;try{const result=await api(`/api/trips/${tripId}/${input.dataset.prepGroup?'route-groups/'+input.dataset.prepGroup:'stops/'+input.dataset.stop}/preparations/${input.dataset.preparation}`,{method:'PATCH',headers:{'Content-Type':'application/json','X-CSRF-Token':session.csrf},body:JSON.stringify({done:input.checked})});if(request!==tripRequest)return;const target=input.dataset.prepGroup?trip.days.flatMap(d=>d.routeGroups||[]).find(g=>g.id===input.dataset.prepGroup):trip.days.flatMap(d=>d.stops).find(s=>s.id===input.dataset.stop),item=target?.preparations?.find(p=>p.id===input.dataset.preparation);revision=result.revision;if(item)item.done=result.done;render();}catch(error){input.checked=!input.checked;input.disabled=false;alert(error.message);}});
-content.addEventListener('click',e=>{const button=e.target.closest('[data-toggle-stop]');if(!button)return;const id=button.dataset.toggleStop;if(collapsedStops.has(id))collapsedStops.delete(id);else collapsedStops.add(id);render();});
+content.addEventListener('click',e=>{const button=e.target.closest('[data-toggle-stop]');if(!button)return;const id=button.dataset.toggleStop;if(collapsedStops.has(id))collapsedStops.delete(id);else collapsedStops.add(id);const folded=collapsedStops.has(id);button.setAttribute('aria-expanded',String(!folded));button.textContent=folded?'展开详情':'收起';document.getElementById('body-'+id).hidden=folded;
+ const toggle=content.querySelector('[data-day-fold]');
+ if(toggle){
+  const compact=activeStops(trip.days[selected]).every(s=>collapsedStops.has(s.id));
+  toggle.dataset.dayFold=compact?'expand':'fold';
+  toggle.textContent=compact?'展开全部':'精简浏览';
+ }});
 content.addEventListener('click',async e=>{const button=e.target.closest('[data-booking-used]');if(!button)return;const request=tripRequest;button.disabled=true;try{const used=button.dataset.used==='true';const result=await api(`/api/trips/${tripId}/bookings/${button.dataset.bookingUsed}/used`,{method:'PATCH',headers:{'Content-Type':'application/json','X-CSRF-Token':session.csrf},body:JSON.stringify({used})});if(request!==tripRequest)return;const booking=trip.bookings.find(b=>b.id===button.dataset.bookingUsed);revision=result.revision;if(booking)booking.used=result.used;render();}catch(error){button.disabled=false;alert(error.message);}});
 wireAttachmentPreview();
 const photoDialog=document.createElement('dialog');photoDialog.className='photo-preview';photoDialog.setAttribute('aria-label','图片原图预览');photoDialog.innerHTML='<div class="photo-preview-head"><strong>图片参考 · 原图</strong><button type="button" data-close-photo aria-label="关闭图片">关闭 ×</button></div><img alt="">';document.body.append(photoDialog);
@@ -108,7 +180,7 @@ photoDialog.addEventListener('click',e=>{if(e.target===photoDialog||e.target.clo
 photoDialog.addEventListener('close',()=>{photoDialog.querySelector('img').removeAttribute('src');});
 async function loadTrip(id,historyMode='replace'){const request=++tripRequest;chat.hide();sharing.close();document.querySelector('#share-trip-button').hidden=true;document.querySelector('.hero-edit-button').hidden=true;document.querySelector('[data-manage-trip]').hidden=true;document.querySelector('.bottom-nav').textContent='';document.querySelector('.days').textContent='';content.innerHTML='<div class="empty-state" role="status">正在打开旅行…</div>';try{const [result,members]=await Promise.all([api('/api/trips/'+id),api('/api/trips/'+id+'/participants')]);if(request!==tripRequest)return;participants=members.participants;recordFilter='all';trip=result.trip;revision=result.revision;applyTripTheme(trip);tripId=id;permission=result.permission;const now=new Date(),today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-'),todayIndex=trip.days.findIndex(day=>day.date===today);selected=todayIndex>=0?todayIndex:0;collapsedStops=new Set(trip.days.flatMap(day=>day.stops).filter(stop=>['completed','incomplete'].includes(stop.progress)).map(stop=>stop.id));if(!canEdit()&&view==='chat')view='itinerary';document.querySelector('#share-trip-button').hidden=permission!=='owner';document.querySelector('.hero-edit-button').hidden=false;document.querySelector('.hero-edit-button').textContent=canEdit()?'编辑旅行':'我的旅行';document.querySelector('.hero-edit-button').href=canEdit()?'/admin?trip='+encodeURIComponent(id):'/admin';document.querySelector('[data-manage-trip]').hidden=!canEdit();document.querySelector('[data-manage-trip]').href='/admin?trip='+encodeURIComponent(id);document.title=trip.title+' · 旅行手册';document.querySelector('.hero-title').innerHTML=destination();document.querySelector('.trip-date').textContent=tripDate(trip.startDate,trip.endDate);document.querySelector('#trip-notice').textContent=trip.notice;document.querySelector('#public-trip-selector').value=id;history[historyMode+'State'](null,'',tripPath(id));try{localStorage.setItem('trip-last:'+session.userId,id);}catch{}render();}catch(error){if(request===tripRequest)unavailable(error.status===404||error.status===403?'无法查看旅行':'暂时无法打开旅行');}}
 function unavailable(message){tripRequest++;chat.hide();sharing.close();trip=null;applyTripTheme();tripId=null;permission='view';document.title='旅行手册';document.querySelector('.trip-date').textContent='';document.querySelector('#trip-notice').textContent='';document.querySelector('#public-trip-selector').selectedIndex=-1;document.querySelector('#share-trip-button').hidden=true;document.querySelector('.hero-edit-button').hidden=false;document.querySelector('.hero-edit-button').textContent='建立旅行';document.querySelector('.hero-edit-button').href='/admin';document.querySelector('[data-manage-trip]').hidden=true;document.querySelector('.hero-title').textContent=message;document.querySelector('.stats').textContent='';document.querySelector('.bottom-nav').textContent='';document.querySelector('.days').textContent='';content.innerHTML=`<div class="empty-state">${esc(message==='无法查看旅行'?'这趟旅行尚未分享给当前账号，或分享已被撤销。可从上方选择其他旅行。':message==='暂时无法打开旅行'?'连接暂时中断，请从上方重新选择旅行，或刷新页面重试。':'你可以建立自己的旅行，再分享给同行的人。')}<br><a href="/admin">前往我的旅行 ↗</a></div>`+(session?planningEntry():'');}
-async function updateFx(){const panel=document.querySelector('#fx-rate');try{const rate=await api('/api/fx');panel.innerHTML=rate.per100JpyCny?`<span>100 日元 <strong>≈ ¥${Number(rate.per100JpyCny).toFixed(2)}</strong></span><small>${rate.stale?'最近可用':'参考'}汇率 · ${esc(rate.asOf)} · <a href="${esc(rate.sourceUrl)}" target="_blank" rel="noopener noreferrer">欧洲中央银行</a></small>`:'<span>日元汇率暂不可用</span><small>稍后打开页面会自动重试</small>';}catch{panel.innerHTML='<span>日元汇率暂不可用</span><small>稍后打开页面会自动重试</small>';}}
+async function updateFx(){const panel=document.querySelector('#fx-rate');try{const rate=await api('/api/fx');panel.innerHTML=rate.per100JpyCny?`<span>100 日元 <strong>≈ ¥${Number(rate.per100JpyCny).toFixed(2)}</strong></span><small>${rate.stale?'最近可用':'参考'}汇率 · ${esc(rate.asOf)} · <a href="${esc(rate.sourceUrl)}" target="_blank" rel="noopener noreferrer">欧洲中央银行</a></small>`:'<span>日元汇率暂不可用</span>';}catch{panel.innerHTML='<span>日元汇率暂不可用</span>';}}
 document.querySelector('#public-trip-selector').addEventListener('change',async e=>{try{await loadTrip(e.target.value,'push');}catch(error){content.textContent=error.message;}});
 window.addEventListener('popstate',async()=>{const requested=tripIdFromPath(location.pathname);if(requested){try{await loadTrip(requested);}catch{unavailable('无法查看旅行');}}});
 document.querySelector('#account-logout').addEventListener('click',async e=>{const button=e.currentTarget;button.disabled=true;try{await api('/api/logout',{method:'POST',headers:{'X-CSRF-Token':session.csrf}});chat.hide();location.replace('/login');}catch(error){button.disabled=false;alert(error.message);}});
