@@ -1,0 +1,84 @@
+.plan-entry {display:flex; flex-wrap:wrap; gap:8px; margin:0 0 14px}
+.plan-entry button,.planner-dialog button,.planner-primary {
+ border:1px solid var(--line-strong); border-radius:9px; background:var(--surface); color:var(--green);
+ padding:8px 12px; min-height:38px; font:inherit; font-size:13px; font-weight:650; cursor:pointer;
+}
+.planner-primary,.plan-entry .planner-primary,.planner-dialog .planner-primary {
+ background:var(--green); color:#fff; border-color:var(--green);
+}
+.planner-dialog button:disabled,.planner-primary:disabled {opacity:.55; cursor:default}
+.place-thumb {display:inline-grid; place-items:center; position:relative; flex:none; overflow:hidden;
+ width:46px; height:46px; border-radius:9px; color:var(--green); background:var(--soft);
+ border:1px solid var(--line); font-size:24px; line-height:1;
+}
+.place-thumb img {position:absolute; inset:0; width:100%; height:100%; object-fit:cover}
+.place-thumb img[hidden] {display:none}
+.stop-title .place-thumb {margin-right:2px}
+.stop-title h3 {min-width:0; overflow-wrap:anywhere}
+.shop-list .place-thumb {width:32px; height:32px; font-size:19px}
+.planner-dialog {
+ width:min(720px,calc(100% - 22px)); max-height:calc(100dvh - 24px); padding:0;
+ border:1px solid var(--line); border-radius:17px; color:var(--ink); background:var(--surface);
+ box-shadow:0 18px 65px #0003;
+}
+.planner-dialog[open] {display:flex; flex-direction:column}
+.planner-dialog::backdrop {background:#111c26a0}
+.planner-dialog > header,.planner-dialog > footer {
+ display:flex; justify-content:space-between; align-items:center; gap:12px;
+ padding:12px 16px; background:var(--surface); flex:none;
+}
+.planner-dialog > header {border-bottom:1px solid var(--line)}
+.planner-dialog > footer {border-top:1px solid var(--line)}
+.planner-dialog h2 {font:700 21px/1.3 system-ui,sans-serif}
+.planner-dialog p {margin:8px 0; font-size:13px; line-height:1.6}
+.planner-dialog [role=status] {color:var(--green); margin:0}
+.planner-dialog > footer button {flex:none}
+.planner-body {min-height:0; overflow:auto; padding:14px 16px; overscroll-behavior:contain}
+.planner-toolbar,.planner-form-buttons,.template-actions {display:flex; flex-wrap:wrap; align-items:center; gap:8px}
+.planner-toolbar label {min-width:0; max-width:100%; display:flex; gap:8px; align-items:center}
+.planner-toolbar select {min-width:0; max-width:calc(100% - 36px)}
+.planner-hint {color:var(--muted)}
+.plan-list {list-style:none; margin:6px 0 0; padding:0; display:grid; gap:6px}
+.plan-row {display:grid; grid-template-columns:32px minmax(0,1fr); gap:6px 8px; align-items:center;
+ border:1px solid var(--line); border-radius:10px; padding:8px; background:var(--surface);
+}
+.plan-row > :not(.plan-grip) {grid-column:2; min-width:0; overflow-wrap:anywhere}
+.planner-dialog .plan-grip {grid-column:1; grid-row:1; width:32px; padding:0; font-size:23px;
+ touch-action:none; cursor:grab; background:var(--soft); user-select:none}
+.plan-row.plan-drop {outline:2px solid var(--green); outline-offset:-2px}
+.plan-stop-main {display:flex; align-items:center; gap:8px}
+.plan-stop-main small {display:block; color:var(--muted); margin-top:4px}
+.plan-row-actions {display:flex; flex-wrap:wrap; gap:6px}
+.plan-row-actions button,.plan-row-actions select {font-size:12px}
+.planner-body .plan-row select {width:auto; max-width:100%}
+.plan-option {padding:7px 0}
+.plan-option h4 {font:600 13px/1.5 system-ui,sans-serif; margin:3px 0}
+.planner-body details summary,.template-day summary {cursor:pointer; font-weight:650}
+.planner-body .plan-list .plan-list .place-thumb {width:32px;height:32px}
+.planner-form {display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:15px}
+.planner-form .wide,.planner-map-tools {grid-column:1/-1}
+.planner-form label,.template-share label,.template-page label {display:grid; gap:4px; font-size:13px; min-width:0}
+.planner-form input,.planner-form textarea,.planner-toolbar select,.plan-row select,.template-share input,.template-page input {
+ padding:8px; min-height:36px; border:1px solid var(--line-strong); border-radius:7px; background:var(--surface);
+ color:var(--ink); font:inherit;
+}
+.planner-form textarea {resize:vertical}
+.planner-map-tools a,.template-actions a {color:var(--green); font-size:13px}
+.template-page {max-width:760px; margin:0 auto; padding:24px 18px 54px}
+.template-page > a {color:var(--green)}
+.template-page header {padding:22px 0}
+.template-page h1 {font:700 clamp(30px,6vw,53px)/1.12 system-ui,sans-serif; letter-spacing:-.04em; margin:6px 0 12px; overflow-wrap:anywhere}
+.template-page form {display:flex; flex-wrap:wrap; gap:10px; align-items:end; padding-top:12px}
+.template-page form button {min-height:36px}
+.template-kicker {color:var(--green); font-weight:650; font-size:13px}
+.template-day {border:1px solid var(--line); border-radius:10px; padding:11px 13px; margin:9px 0; overflow-wrap:anywhere}
+.template-day ol,.template-details {padding-left:19px}
+.template-day li {margin:6px 0; font-size:14px}
+.template-details li {font-size:13px; color:var(--muted); white-space:pre-line}
+.sr-only {position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap}
+@media(max-width:450px){
+ .planner-body {padding:10px}
+ .planner-dialog > header,.planner-dialog > footer {padding:10px}
+ .stop-title .place-thumb {width:38px;height:38px}
+ .plan-row {padding:6px; gap:5px}
+}
