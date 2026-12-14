@@ -59,7 +59,7 @@ export function durationFrom(text){
  return part[0].replace(/\s+/g,'').replace(/分$/,'分钟');
 }
 
-function coords(stop){
+export function coords(stop){
  const value=locationOf(stop);
  const pair=/^(-?\d+\.?\d*),\s*(-?\d+\.?\d*)$/.exec(value)||
   /!3d(-?\d+\.?\d*)!4d(-?\d+\.?\d*)/.exec(stop?.mapLink||'');

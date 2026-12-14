@@ -1,0 +1,85 @@
+/* A route card scrolls away with the trip cover. Only the date strip stays pinned. */
+.handbook .hero-inner:has(.route-mini:not([hidden])) {grid-template-columns:minmax(0,1fr) minmax(310px,42%);column-gap:24px}
+.handbook .hero-inner:has(.route-mini:not([hidden])) :is(.hero-title,.trip-date,.fx-rate) {grid-column:1;overflow-wrap:anywhere}
+.handbook .hero-inner:has(.route-mini:not([hidden])) .fx-rate {grid-row:5;margin-top:12px;flex-wrap:wrap}
+.route-mini,.route-canvas {
+ color:white;background:linear-gradient(122deg,rgb(var(--hero-rgb)/.77),rgb(var(--hero-rgb)/.54)),
+ linear-gradient(90deg,#fff2 1px,transparent 1px) 0 0/38px 38px,linear-gradient(#fff2 1px,transparent 1px) 0 0/38px 38px;
+}
+.route-mini {grid-column:2;grid-row:2/6;align-self:center;position:relative;overflow:hidden;isolation:isolate;
+ width:100%;padding:0;margin-top:18px;border:1px solid #ffffff45;border-radius:16px;box-shadow:0 4px 20px #07163218;
+ backdrop-filter:blur(12px);text-align:left;font:inherit}
+.route-mini:hover {border-color:#ffffffbc}
+.route-mini[hidden] {display:none}
+.day-map-svg {display:block;width:100%;height:auto;overflow:hidden}
+.route-mini span {position:absolute;bottom:7px;right:10px;background:rgb(var(--hero-rgb)/.8);font-size:11px;padding:4px 8px;
+ border-radius:20px;display:flex;align-items:center;gap:6px;color:white}
+.route-mini span svg {width:14px;height:14px}
+.handbook .day-overview {width:min(560px,94vw);max-height:85dvh;padding:0;border:0;border-radius:20px;margin:auto;
+ background:var(--surface);color:var(--ink);overscroll-behavior:contain}
+.day-overview::backdrop {background:#05182799;backdrop-filter:blur(3px)}
+.route-sheet header {display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:1;background:var(--surface);padding:10px 16px}
+.route-sheet h2 {font:650 18px/1.4 system-ui,sans-serif;margin:0}
+.route-sheet header button {width:36px;height:36px;background:var(--soft);color:var(--green);border:0;border-radius:50%;font-size:23px;line-height:1}
+.route-canvas {background-color:var(--green)}
+.route-caption {display:block;color:var(--green);font-size:16px;line-height:1.5;margin:17px 18px 6px;overflow-wrap:anywhere}
+.route-sheet p {margin:0 18px;font-size:13px;color:var(--muted);line-height:1.65}
+.route-sheet ol {list-style:none;margin:12px 18px 20px;padding:0}
+.route-sheet li button {display:grid;grid-template-columns:24px 43px 1fr 12px;align-items:center;gap:10px;padding:12px 0;min-height:46px;
+ color:var(--green);background:transparent;border:0;border-top:1px solid var(--line);text-align:left;width:100%;font:600 14px/1.45 system-ui,sans-serif}
+.route-sheet li b {background:var(--soft);border-radius:50%;text-align:center;line-height:24px;font-size:12px}
+.route-sheet li span {overflow-wrap:anywhere;color:var(--ink)}
+.route-sheet li time {font-size:13px;font-variant-numeric:tabular-nums}
+.route-sheet li button:hover {background:var(--soft)}
+.day-headline {display:flex;align-items:center;justify-content:space-between;gap:10px}
+.day-headline h2 {min-width:0;text-wrap:pretty}
+.day-headline h2 span {display:inline-block;max-width:100%;vertical-align:top}
+.weather {min-height:52px;display:grid;align-items:center;flex:none;max-width:46%;font-size:12px;color:var(--muted);text-align:right;overflow-wrap:anywhere}
+.weather[hidden] {display:none}
+.weather a {display:grid;justify-items:end;gap:2px;color:inherit;text-decoration:none}
+.weather small {font-size:11px;line-height:1.35}
+.weather small:last-child {font-size:10px}
+.weather strong {display:flex;align-items:center;gap:4px;font-size:14px;color:var(--green);flex-wrap:wrap}
+.weather svg {height:18px;width:18px}
+.day-info .day-meter {margin:8px 0 5px}
+.day-meter button {color:var(--green);background:transparent;border:none;padding:6px 0;font-size:13px;font-weight:600}
+.handbook .estimate-day {display:flex;align-items:center;justify-content:center;gap:7px;font-size:14px;
+ width:100%;min-height:43px;border-radius:10px;background:var(--soft);color:var(--green);border:1px solid var(--line-strong);
+ padding:7px 11px;margin-top:14px}
+.estimate-day svg {width:19px;height:19px}
+.estimate-day span {font-size:12px;padding-left:10px;margin-left:auto;border-left:1px solid var(--line-strong)}
+.estimate-day:hover {border-color:var(--green);box-shadow:0 2px 6px #0001}
+.handbook .journey-meta .journey-fold {width:38px;min-height:38px;margin:-5px 0;border:1px solid transparent}
+.handbook .journey-meta .journey-fold:focus-visible {outline-offset:0}
+.journey-meta .journey-fold:after {width:7px;height:7px}
+@container (max-width:305px){
+ .handbook .journey-meta .journey-fold {width:32px}
+ .journey-meta:has(.journey-fold) {gap:4px 2px}
+ .journey-meta:has(.journey-fold) strong {word-spacing:-2px}
+}
+@media(min-width:851px){
+ .handbook .day-info {container-type:inline-size}
+ .handbook .day-info .plan-entry {display:grid;grid-template-columns:1fr 1fr}
+ .handbook .day-info .plan-entry button {padding-inline:4px}
+}
+@media(max-width:850px){
+ .handbook .hero-inner:has(.route-mini:not([hidden])) {grid-template-columns:minmax(0,1fr) 40%;column-gap:12px}
+ .handbook .hero-inner:has(.route-mini:not([hidden])) .fx-rate {grid-column:1/-1}
+ .route-mini {grid-row:2/5;margin-top:14px}
+ .route-mini span {font-size:10px;bottom:4px;right:5px}
+}
+@media(max-width:620px){
+ .handbook .hero-inner:has(.route-mini:not([hidden])) {grid-template-columns:minmax(0,1fr) 36%;column-gap:8px}
+ .route-mini {grid-row:2/4;border-radius:12px}
+ .route-mini .day-map-svg {padding:2px 0}
+ .route-mini .day-map-svg text {display:none}
+ .route-mini span {position:static;justify-content:center;padding:3px 0 4px;border-radius:0;font-size:10px;gap:2px}
+ .handbook .hero-inner:has(.route-mini:not([hidden])) .stats {grid-column:1/-1}
+ .handbook .hero-inner:has(.route-mini:not([hidden])) .trip-date {letter-spacing:.03em;font-size:12px}
+ .handbook .hero-inner:has(.route-mini:not([hidden])) .hero-title {font-size:clamp(30px,9vw,41px)}
+ .handbook .hero-inner:has(.route-mini:not([hidden])) .fx-rate {margin-top:8px}
+ .handbook .estimate-day {margin-top:11px}
+ .handbook .day-info .plan-entry {display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:5px}
+ .handbook .day-info .plan-entry button {padding:6px 2px}
+ .handbook .day-info .plan-entry:has([data-open-template]:nth-child(4)) {grid-template-columns:1fr 1fr 1fr 1.28fr}
+}

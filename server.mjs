@@ -10,17 +10,19 @@ import {createStore} from './lib/store.mjs';
 import {readDocxSource} from './lib/docx-source.mjs';
 import {createAi} from './lib/ai.mjs';
 import {createConversation} from './lib/conversation.mjs';
+import {createWeather} from './lib/weather.mjs';
 import {createFx} from './lib/fx.mjs';
 import {createMemories} from './lib/memories.mjs';
 import {createMysqlBackup} from './lib/mysql-backup.mjs';
 import {ValidationError,validateTrip} from './lib/model.mjs';
 import {visibleTrip,assetBindings} from './lib/record-privacy.mjs';
-const publicFiles={'/sort.js':'sort.js','/journey.css':'journey.css','/journey.js':'journey.js','/credits':'credits.html','/planner.js':'planner.js','/planner.css':'planner.css','/place-links.js':'place-links.js','/template.js':'template.js','/template-copy.js':'template-copy.js','/':'index.html','/index.html':'index.html','/admin':'admin.html','/admin/':'admin.html','/login':'login.html','/register':'login.html','/style.css':'style.css','/brand.css':'brand.css','/theme.css':'theme.css','/theme.js':'theme.js','/theme-palette.js':'../lib/theme.mjs','/favicon-32.png':'favicon-32.png','/assets/brand/primary-blue.svg':'assets/brand/primary-blue.svg','/assets/brand/wordmark-blue.svg':'assets/brand/wordmark-blue.svg','/assets/brand/icon-blue.svg':'assets/brand/icon-blue.svg','/admin.css':'admin.css','/app.js':'app.js','/account.js':'account.js','/account.css':'account.css','/chat.js':'chat.js','/sharing.js':'sharing.js','/admin.js':'admin.js','/map-visibility.js':'map-visibility.js','/partial-update.js':'partial-update.js','/preparations.js':'preparations.js','/record-privacy.js':'record-privacy.js','/branches.js':'branches.js','/branch-view.js':'branch-view.js','/branches.css':'branches.css','/merge.js':'merge.js','/shared.js':'shared.js','/preview.js':'preview.js','/login.js':'login.js','/assets/osaka.jpg':'assets/osaka.jpg','/favicon.svg':'favicon.svg'};
+const publicFiles={'/day-view.js':'day-view.js','/route-points.js':'route-points.js','/land.js':'land.js','/day-view.css':'day-view.css','/sort.js':'sort.js','/journey.css':'journey.css','/journey.js':'journey.js','/credits':'credits.html','/planner.js':'planner.js','/planner.css':'planner.css','/place-links.js':'place-links.js','/template.js':'template.js','/template-copy.js':'template-copy.js','/':'index.html','/index.html':'index.html','/admin':'admin.html','/admin/':'admin.html','/login':'login.html','/register':'login.html','/style.css':'style.css','/brand.css':'brand.css','/theme.css':'theme.css','/theme.js':'theme.js','/theme-palette.js':'../lib/theme.mjs','/favicon-32.png':'favicon-32.png','/assets/brand/primary-blue.svg':'assets/brand/primary-blue.svg','/assets/brand/wordmark-blue.svg':'assets/brand/wordmark-blue.svg','/assets/brand/icon-blue.svg':'assets/brand/icon-blue.svg','/admin.css':'admin.css','/app.js':'app.js','/account.js':'account.js','/account.css':'account.css','/chat.js':'chat.js','/sharing.js':'sharing.js','/admin.js':'admin.js','/map-visibility.js':'map-visibility.js','/partial-update.js':'partial-update.js','/preparations.js':'preparations.js','/record-privacy.js':'record-privacy.js','/branches.js':'branches.js','/branch-view.js':'branch-view.js','/branches.css':'branches.css','/merge.js':'merge.js','/shared.js':'shared.js','/preview.js':'preview.js','/login.js':'login.js','/assets/osaka.jpg':'assets/osaka.jpg','/favicon.svg':'favicon.svg'};
 const types={html:'text/html; charset=utf-8',css:'text/css; charset=utf-8',js:'text/javascript; charset=utf-8',jpg:'image/jpeg',png:'image/png',pdf:'application/pdf',svg:'image/svg+xml',mjs:'text/javascript; charset=utf-8'};
 const tripAssets=trip=>new Set([...trip.days.flatMap(day=>day.stops.flatMap(stop=>(stop.photos||[]).map(photo=>photo.id))),...trip.bookings.map(record=>record.attachment?.id),...trip.tickets.map(record=>record.attachment?.id)].filter(Boolean));
 export function createApp({dataDir=process.env.DATA_DIR||resolve('data'),secureCookie=process.env.COOKIE_SECURE==='true',fetchImpl=fetch,sourceReader}={}){
  const store=createStore(dataDir),sessions=new Map(),attempts=new Map(),registrations=new Map();
  const ai=createAi(dataDir,{fetchImpl,sourceReader}),conversations=createConversation(dataDir,{store,ai}),memories=createMemories(dataDir,{store,conversations}),fx=createFx(dataDir,{fetchImpl}),backups=createMysqlBackup(dataDir);
+ const weather=createWeather({fetchImpl});
  const credentials=createAuth(dataDir),accounts=createAccounts(dataDir,credentials);
  let quickAddBusy=false, quickAddLast=0;
  const updater=createUpdater();
@@ -69,6 +71,14 @@ export function createApp({dataDir=process.env.DATA_DIR||resolve('data'),secureC
      const data=req.method==='PUT'?JSON.parse((await body(req,4096)).toString()):{};
      const action={GET:'read',PUT:'publish',DELETE:'revoke'}[req.method];
      return json(res,200,await store.manageTemplate(templateOwnerMatch[1],auth.userId,owner,action,data.revision));
+    }
+    const weatherMatch=/^\/api\/trips\/([a-zA-Z0-9_-]+)\/days\/([a-zA-Z0-9_-]+)\/weather$/.exec(path);
+    if(weatherMatch&&req.method==='GET'){
+     await tripAccess(weatherMatch[1]);
+     const {trip}=await store.readFor(weatherMatch[1],principal);
+     const day=trip.days.find(item=>item.id===weatherMatch[2]);
+     if(!day)return json(res,404,{error:'找不到这一天的行程'});
+     return json(res,200,await weather(day));
     }
     const estimateMatch=/^\/api\/trips\/([a-zA-Z0-9_-]+)\/travel-estimates$/.exec(path);
     if(estimateMatch&&req.method==='POST'){
