@@ -98,7 +98,8 @@ function itinerary(d,weekday){
  return `<div class="day-layout"><aside class="day-info">
   <div class="day-label">DAY ${String(selected+1).padStart(2,'0')} <span>${esc(weekday)}</span>
    ${active.length?'<button type="button" data-day-fold="'+(folded?'expand':'fold')+'">'+(folded?'展开全部':'精简浏览')+'</button>':''}</div>
-  <div class="day-headline"><h2>${d.city.split('→').map(p=>'<span>'+esc(p.trim())+'</span>').join(' → ')}</h2><div class="weather" aria-live="polite">查询天气…</div></div>
+  <div class="day-headline"><h2>${d.city.split('→').map(p=>'<span>'+esc(p.trim())+'</span>').join(' → ')}</h2></div>
+  <div class="weather" aria-live="polite">查询天气…</div>
   ${theme&&theme!==d.city?`<p class="day-theme">${esc(theme)}</p>`:''}
   ${d.intro?`<p class="day-intro">${esc(d.intro)}</p>`:''}
   <div class="day-meter"><span>已完成 ${done} / ${active.length} 站</span>

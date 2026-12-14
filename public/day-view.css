@@ -34,13 +34,22 @@
 .day-headline {display:flex;align-items:center;justify-content:space-between;gap:10px}
 .day-headline h2 {min-width:0;text-wrap:pretty}
 .day-headline h2 span {display:inline-block;max-width:100%;vertical-align:top}
-.weather {min-height:52px;display:grid;align-items:center;flex:none;max-width:46%;font-size:12px;color:var(--muted);text-align:right;overflow-wrap:anywhere}
+.weather {margin:5px 0 12px;min-height:54px;display:grid;align-items:center;color:var(--muted);
+ padding:8px 12px;font-size:13px;border:1px solid var(--line);border-radius:12px;
+ background:linear-gradient(110deg,var(--soft),var(--surface));overflow-wrap:anywhere}
 .weather[hidden] {display:none}
-.weather a {display:grid;justify-items:end;gap:2px;color:inherit;text-decoration:none}
-.weather small {font-size:11px;line-height:1.35}
-.weather small:last-child {font-size:10px}
-.weather strong {display:flex;align-items:center;gap:4px;font-size:14px;color:var(--green);flex-wrap:wrap}
-.weather svg {height:18px;width:18px}
+.weather:has(a):hover {border-color:var(--line-strong)}
+.weather a {display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font-weight:600}
+.weather small {display:block;font-size:10px;color:var(--muted);line-height:1.5;font-weight:450;margin-top:1px}
+.weather strong {margin-left:auto;flex:none;text-align:right;font-size:17px;font-weight:650;color:var(--green)}
+.weather strong span {font-size:13px;font-weight:500;margin-right:3px}
+.weather svg {height:26px;width:26px;color:var(--green);stroke-width:1.5}
+@container (max-width:270px) {
+ .weather {padding-inline:8px}
+ .weather a {gap:6px}
+ .weather strong {font-size:15px}
+ .weather strong span {display:block}
+}
 .day-info .day-meter {margin:8px 0 5px}
 .day-meter button {color:var(--green);background:transparent;border:none;padding:6px 0;font-size:13px;font-weight:600}
 .handbook .estimate-day {display:flex;align-items:center;justify-content:center;gap:7px;font-size:14px;
@@ -82,4 +91,26 @@
  .handbook .day-info .plan-entry {display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:5px}
  .handbook .day-info .plan-entry button {padding:6px 2px}
  .handbook .day-info .plan-entry:has([data-open-template]:nth-child(4)) {grid-template-columns:1fr 1fr 1fr 1.28fr}
+}
+
+.route-tabs {display:flex;align-items:center;flex-wrap:wrap;gap:5px;padding:0 14px 12px}
+.route-tabs button {border:1px solid var(--line);background:var(--surface);border-radius:9px;
+ padding:7px 11px;min-height:35px;color:var(--green);font:600 13px/1.35 system-ui,sans-serif}
+.route-tabs button[aria-pressed=true] {color:white;background:var(--green);border-color:var(--green)}
+.map-frame {position:relative}
+.map-frame .route-canvas {touch-action:none;user-select:none;cursor:grab;outline-offset:-3px}
+.map-frame .route-canvas:active {cursor:grabbing}
+.map-tools {position:absolute;right:10px;top:50%;transform:translateY(-50%);display:grid;background:var(--surface);
+ border-radius:11px;overflow:hidden;box-shadow:0 3px 14px #00142a32}
+.map-tools button {border:none;background:none;color:var(--green);width:38px;height:40px;font:500 22px/1 system-ui,sans-serif;
+ display:grid;place-items:center;outline-offset:-3px}
+.map-tools button+button {border-top:1px solid var(--line)}
+.map-tools button:disabled {opacity:.45;cursor:default}
+.map-tools button:enabled:hover {background:var(--soft)}
+.map-tools svg {width:18px;height:18px}
+@media(max-width:420px){
+ .route-tabs {padding-inline:10px;gap:4px}
+ .route-tabs button {font-size:12px;padding:7px 9px}
+ .map-tools {right:6px}
+ .map-tools button {width:32px;height:36px}
 }
