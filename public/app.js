@@ -16,8 +16,6 @@ import {wireSort} from './sort.js';
 import {createTemplateShare} from './template-copy.js';
 applyTripTheme();
 const paths={
- compact:'M4 3h16M4 21h16M12 5v5m-3-3 3 3 3-3m-3 12v-5m-3 3 3-3 3 3',
- expand:'M4 12h16M12 9V3m-3 3 3-3 3 3m-3 9v6m-3-3 3 3 3-3',
  navigate:'M21 3 3 10l8 3 3 8 7-18Z',
  reference:'M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2',
  info:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 11v5m0-9v.4',
@@ -85,9 +83,6 @@ function stopCard(s,index,stops,preview=false,previous=stops[index-1]){
   ${actions?`<div class="card-footer" ${folded?'hidden':''}>${actions}</div>`:''}
  </article>`;
 }
-function readingMode(folded){
- return icon(folded?'expand':'compact')+(folded?'展开全部':'精简浏览');
-}
 function itinerary(d,weekday){
  const active=activeStops(d),done=active.filter(s=>s.progress==='completed').length;
  const indexById=new Map(active.map((s,i)=>[s.id,i]));
@@ -102,13 +97,13 @@ function itinerary(d,weekday){
  const navigation=active.map((s,i)=>`<button type="button" data-jump="${esc(s.id)}"><b>${esc(s.time)||'待定'}</b><span>${esc(s.title.replace(/（[^（）]+）$/,'')||s.title)}</span></button>`).join('');
  return `<div class="day-layout"><aside class="day-info">
   <div class="day-label">DAY ${String(selected+1).padStart(2,'0')} <span>${esc(weekday)}</span>
-   ${active.length?`<button type="button" class="browse-action" data-day-fold="${folded?'expand':'fold'}">${readingMode(folded)}</button>`:''}</div>
+   ${active.length?'<button type="button" data-day-fold="'+(folded?'expand':'fold')+'">'+(folded?'展开全部':'精简浏览')+'</button>':''}</div>
   <div class="day-headline"><h2>${d.city.split('→').map(p=>'<span>'+esc(p.trim())+'</span>').join(' → ')}</h2></div>
   <div class="weather" aria-live="polite">查询天气…</div>
   ${theme&&theme!==d.city?`<p class="day-theme">${esc(theme)}</p>`:''}
   ${d.intro?`<p class="day-intro">${esc(d.intro)}</p>`:''}
   <div class="day-meter"><span>已完成 ${done} / ${active.length} 站</span>
-   ${active.length?`<button type="button" class="browse-action" data-route-overview aria-haspopup="dialog">${icon('map')}查看路线图</button>`:''}</div>
+   ${active.length?'<button type="button" data-route-overview>查看路线图 ↗</button>':''}</div>
   <progress value="${done}" max="${active.length||1}" aria-label="今日进度"></progress>
   ${canEdit()?estimateButton(estimatedPairs(active).length):''}
   ${planningEntry(canEdit()&&d.stops.length>1)}
@@ -191,7 +186,6 @@ content.addEventListener('click',event=>{
    else collapsedStops.add(stop.id);
   }
   render();
-  content.querySelector('[data-day-fold]')?.focus({preventScroll:true});
   return;
  }
  const edit=event.target.closest('[data-edit-leg]');
@@ -230,7 +224,7 @@ content.addEventListener('click',e=>{
  if(toggle){
   const compact=activeStops(trip.days[selected]).every(s=>collapsedStops.has(s.id));
   toggle.dataset.dayFold=compact?'expand':'fold';
-  toggle.innerHTML=readingMode(compact);
+  toggle.textContent=compact?'展开全部':'精简浏览';
  }});
 content.addEventListener('click',async e=>{const button=e.target.closest('[data-booking-used]');if(!button)return;const request=tripRequest;button.disabled=true;try{const used=button.dataset.used==='true';const result=await api(`/api/trips/${tripId}/bookings/${button.dataset.bookingUsed}/used`,{method:'PATCH',headers:{'Content-Type':'application/json','X-CSRF-Token':session.csrf},body:JSON.stringify({used})});if(request!==tripRequest)return;const booking=trip.bookings.find(b=>b.id===button.dataset.bookingUsed);revision=result.revision;if(booking)booking.used=result.used;render();}catch(error){button.disabled=false;alert(error.message);}});
 wireAttachmentPreview();
