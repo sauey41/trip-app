@@ -27,6 +27,7 @@ test('directions and estimates follow the active endpoints after a reorder',()=>
  assert.equal(legInfo({location:'公园'},to).duration,'用时待定');
  assert.equal(legInfo(from,{...to,transport:'巴士约 5 分钟'}).duration,'约 5分钟');
  assert.equal(legInfo(from,from).mode,'同一地点');
- assert.equal(illustration({title:'上海浦东机场 T2'}),'pvg');
+ assert.equal(illustration({title:'上海浦东机场'}),'pvg');
+ assert.equal(illustration({title:'上海浦东机场 T2'}),'pvgTerminal');
  assert.equal(illustration({title:'青池',location:'白金青い池'}),'blue');
 });

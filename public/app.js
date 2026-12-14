@@ -13,7 +13,11 @@ import {legRow,estimatedPairs} from './journey.js';
 import {createPlanner,createTripStarter,placeThumb,navigationUrl,restoreThumbnail} from './planner.js';
 import {createTemplateShare} from './template-copy.js';
 applyTripTheme();
-const paths={calendar:'M5 3v4m14-4v4M3 10h18M5 5h14a2 2 0 0 1 2 2v13H3V7a2 2 0 0 1 2-2Zm2 9h2m4 0h2m-8 4h2m4 0h2',plane:'m22 2-7 20-4-9-9-4 20-7ZM11 13 22 2',ticket:'M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4V5Zm12 0v3m0 3v2m0 3v3',walk:'M7 5h10a4 4 0 0 1 0 8H7a4 4 0 0 0 0 8h10M7 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm10 16a3 3 0 1 0 0 6 3 3 0 0 0 0-6',map:'m3 5 6-3 6 3 6-3v17l-6 3-6-3-6 3V5Zm6-3v17m6-14v17',hotel:'M3 21V7h18v14M7 7V3h10v4M8 11h1m6 0h1m-8 4h1m6 0h1m-6 6v-3h4v3',museum:'m2 8 10-6 10 6H2Zm3 3v8m7-8v8m7-8v8M2 22h20',arrow:'M7 17 17 7M7 7h10v10',check:'m5 12 4 4L19 6M3 3h18v18H3z',chat:'M4 4h16v12H9l-5 4V4Zm4 5h8m-8 3h5'};
+const paths={
+ navigate:'M21 3 3 10l8 3 3 8 7-18Z',
+ reference:'M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2',
+ info:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 11v5m0-9v.4',
+ calendar:'M5 3v4m14-4v4M3 10h18M5 5h14a2 2 0 0 1 2 2v13H3V7a2 2 0 0 1 2-2Zm2 9h2m4 0h2m-8 4h2m4 0h2',plane:'m22 2-7 20-4-9-9-4 20-7ZM11 13 22 2',ticket:'M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4V5Zm12 0v3m0 3v2m0 3v3',walk:'M7 5h10a4 4 0 0 1 0 8H7a4 4 0 0 0 0 8h10M7 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm10 16a3 3 0 1 0 0 6 3 3 0 0 0 0-6',map:'m3 5 6-3 6 3 6-3v17l-6 3-6-3-6 3V5Zm6-3v17m6-14v17',hotel:'M3 21V7h18v14M7 7V3h10v4M8 11h1m6 0h1m-8 4h1m6 0h1m-6 6v-3h4v3',museum:'m2 8 10-6 10 6H2Zm3 3v8m7-8v8m7-8v8M2 22h20',arrow:'M7 17 17 7M7 7h10v10',check:'m5 12 4 4L19 6M3 3h18v18H3z',chat:'M4 4h16v12H9l-5 4V4Zm4 5h8m-8 3h5'};
 const icon=name=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]||paths.walk}"/></svg>`;
 const content=document.querySelector('#content'),tabs=[['itinerary','walk','行程'],['bookings','calendar','预订'],['chat','chat','AI 对话'],['map','map','地图'],['tickets','ticket','票券']];
 let revision=0,branchSaving=false,participants=[],recordFilter='all',trip,tripId,session,permission='view',selected=0,view='itinerary',collapsedStops=new Set(),tripRequest=0;
@@ -32,28 +36,32 @@ function renderStats(){document.querySelector('.stats').innerHTML=`<span>${icon(
 function tipText(value){return String(value||'').split(/\n+/).map(line=>line.trim()).filter(Boolean).map(line=>{const match=/^([^：:\d]{1,12})[:：]\s*/.exec(line);return `<p>${match?`<strong>${esc(match[1])}：</strong>${esc(line.slice(match[0].length))}`:esc(line)}</p>`;}).join('');}
 const titleHtml=value=>esc(value).replace(/(商店|酒店|车站|餐厅|商场|美术馆|博物馆|咖啡馆|书店|公园|教堂|会场|机场|码头)/g,'<span class="keep-together">$1</span>');
 function shopList(shops){return shops?.length?`<section class="shop-section"><strong>逛店顺序</strong><ul class="shop-list">${shops.map(shop=>{const name=String(shop.name||''),cut=name.lastIndexOf(' '),characters=[...name],splitChinese=cut<0&&/\p{Script=Han}/u.test(name)&&characters.length>4,lead=cut>0?name.slice(0,cut+1):splitChinese?characters.slice(0,-4).join(''):'',tail=cut>0?name.slice(cut+1):splitChinese?characters.slice(-4).join(''):name;return `<li>${placeThumb(shop,staticMapKey,{photos:false})}<div class="shop-copy"><div class="shop-heading">${shop.tag?`<span class="shop-tag">${esc(shop.tag)}</span>`:''}<span class="shop-name">${esc(lead)}<span class="shop-tail">${esc(tail)}${shop.location?`<a class="shop-map" href="${esc(mapUrl(shop.location))}" target="_blank" rel="noopener noreferrer" aria-label="导航到 ${esc(shop.name)}" title="导航到 ${esc(shop.name)}">${icon('map')}</a>`:''}</span></span></div>${shop.detail?`<p>${esc(shop.detail)}</p>`:''}</div></li>`;}).join('')}</ul></section>`:'';}
+function stopLink(url,label,symbol){
+ const href=safeUrl(url);
+ return href?`<a class="card-action" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${icon(symbol)}${label}</a>`:'';
+}
 function stopCard(s,index,stops,preview=false,previous=stops[index-1]){
  const photos=s.photos||[];
  const progress=s.progress??(s.status==='done'?'completed':'upcoming');
  const updated=s.progressUpdatedAt?new Date(s.progressUpdatedAt).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'';
  const editable=canEdit()&&!preview;
  const folded=collapsedStops.has(s.id)&&!preview;
- const map=(s.mapLink||(s.layout==='area'?!!s.location:shouldShowStopMap(stops,index)))?link(navigationUrl(s),'地图导航','map-link stop-action'):'';
- const reference=s.url?link(s.url,'参考链接','map-link stop-action'):'';
+ const map=(s.mapLink||(s.layout==='area'?!!s.location:shouldShowStopMap(stops,index)))?stopLink(navigationUrl(s),'地图导航','navigate'):'';
+ const reference=s.url?stopLink(s.url,'参考链接','reference'):'';
  const summary=s.layout!=='area'&&s.description?s.description:'';
- const tips=s.tips||s.cost?`<aside class="stop-tip">${tipText(s.tips)}${s.cost?`<p><strong>参考价：</strong>${esc(s.cost)}</p>`:''}</aside>`:'';
+ const tips=s.tips||s.cost?`<aside class="card-note">${icon('info')}<div>${tipText(s.tips)}${s.cost?`<p><strong>参考价：</strong>${esc(s.cost)}</p>`:''}</div></aside>`:'';
  const checklist=preparationList(s.preparations,{stopId:s.id,editable});
  const gallery=photos.length?`<section class="photo-reference"><strong>图片参考</strong><div class="photo-grid">${photos.map(p=>`<button type="button" class="photo-thumb" data-photo="${esc(p.id)}" data-photo-name="${esc(p.caption||p.name)}" aria-label="查看${esc(p.caption||'图片')}原图"><img src="/api/photos/${esc(p.id)}" alt="${esc(p.caption||p.name)}" loading="lazy"></button>`).join('')}</div></section>`:'';
  const extensions=(s.extensions||[]).map(ext=>`<details class="plan-b"><summary>${esc(ext.title)}</summary><p>${esc(ext.body)}</p></details>`).join('');
- const actions=map||reference?'<div class="stop-actions">'+map+reference+'</div>':'';
+ const actions=map+reference;
  const detail=`${summary?`<p class="journey-summary">${esc(summary)}</p>`:''}
   ${shopList(s.shops)}${tips}${checklist}${gallery}${extensions}
   ${s.alternative?`<details class="plan-b"><summary>其他提示</summary><p>${esc(s.alternative)}</p></details>`:''}
-  ${s.source?`<small class="source">${esc(s.source)}</small>`:''}${actions}`.trim();
+  ${s.source?`<small class="source">${esc(s.source)}</small>`:''}`.trim();
  const control=editable?`<select class="journey-status" data-stop-progress="${esc(s.id)}" aria-label="${esc(s.title)}的行程进度">${['upcoming','completed','incomplete'].map(value=>`<option value="${value}" ${value===progress?'selected':''}>${labels[value]}</option>`).join('')}</select>`:
   `<span class="journey-status">${preview?'备选':labels[progress]}</span>`;
  const time=s.time?[s.time,s.endTime].filter(Boolean).join(' – '):s.endTime?'截至 '+s.endTime:'时间待定';
- const tag=s.status==='confirmed'||s.status==='optional'?labels[s.status]:'';
+ const tag=s.status==='confirmed'||(!preview&&s.status==='optional')?labels[s.status]:'';
  return legRow(previous,s,{editable,first:!previous})+`<article class="journey-card progress-${progress}" id="stop-${esc(s.id)}">
   <div class="journey-top">
    ${placeThumb(s,staticMapKey,{city:trip.days[selected].city})}
@@ -63,8 +71,10 @@ function stopCard(s,index,stops,preview=false,previous=stops[index-1]){
     ${tag||updated?`<small>${esc([tag,updated?'更新于 '+updated+(s.progressUpdatedBy==='ai'?' · AI':''):''].filter(Boolean).join(' · '))}</small>`:''}
    </div>
   </div>
-  ${detail?`<div class="journey-body" id="body-${esc(s.id)}" ${folded?'hidden':''}>${detail}</div>
-   <button type="button" class="journey-fold" data-toggle-stop="${esc(s.id)}" aria-expanded="${!folded}" aria-controls="body-${esc(s.id)}">${folded?'展开详情':'收起'}</button>`:''}
+  ${detail||actions?`<div class="journey-body" id="body-${esc(s.id)}" ${folded?'hidden':''}>${detail}</div>
+   <div class="card-footer">${actions}
+    <button type="button" class="journey-fold" data-toggle-stop="${esc(s.id)}" aria-expanded="${!folded}" aria-controls="body-${esc(s.id)}">${folded?'展开详情':'收起'}</button>
+   </div>`:''}
  </article>`;
 }
 function itinerary(d,weekday){

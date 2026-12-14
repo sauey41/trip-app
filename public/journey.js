@@ -25,6 +25,7 @@ export function illustration(stop,city=''){
  if(/天狗山|雪鞋|孤独圣诞树/.test(stop.title))return 'mountain';
  if(/東京自由|东京自由|堺町通/.test(stop.title))return 'street';
  const text=stop.title||stop.name||'';
+ if(/浦[东東].*(?:机场|空港).*?(?:T\s*2\b|2号航站楼|第二航站楼)/i.test(stop.location||text))return 'pvgTerminal';
  return match(places,stop.location)||match(places,text)||match(regions,stop.location)||
   match(regions,text.split('→').at(-1))||({shopping:'shopping',food:'food'})[stop.kind]||
   (stop.name?'shopping':match(regions,city.split('→').at(-1)))||({transport:'drive',hotel:'hotel',museum:'museum',event:'garden'})[stop.kind]||'walk';
