@@ -51,7 +51,83 @@
  .weather strong span {display:block}
 }
 .day-info .day-meter {margin:8px 0 5px}
-.day-meter button {color:var(--green);background:transparent;border:none;padding:6px 0;font-size:13px;font-weight:600}
+/* Reading controls use warm ink; editing and selection keep the trip theme. */
+.handbook {
+ --browse-ink:#963f17;
+ --browse-line:#e7b593;
+ --browse-wash:#fff3e8;
+ --browse-hover:#ffe5cf;
+}
+.day-info .browse-action,.handbook .journey-leg summary,.handbook .route-preview>summary,
+.handbook .card-action,.handbook .reservation .map-link {
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;
+ font:650 13px/1.35 system-ui,sans-serif;letter-spacing:0;text-decoration:none;
+ border:1px solid var(--browse-line);border-radius:9px;min-height:37px;padding:7px 11px;
+ color:var(--browse-ink);background:var(--browse-wash);cursor:pointer;
+}
+.day-info .browse-action {min-width:111px;box-shadow:0 1px 1px #81370d0a}
+.browse-action svg {width:17px;height:17px;stroke-width:1.9}
+.handbook .card-action,.handbook .reservation .map-link {
+ background:var(--surface);min-height:40px;padding-inline:14px;
+}
+.handbook .card-action svg {stroke-width:2}
+.handbook .journey-leg summary,.handbook .route-preview>summary {
+ display:flex;width:fit-content;min-height:34px;font-size:12px;gap:7px;
+ padding:6px 9px;border-radius:8px;background:var(--surface);
+}
+.handbook .journey-leg summary {white-space:nowrap}
+@media(max-width:360px){
+ .journey-leg {padding-left:24px;column-gap:5px}
+ .journey-leg::before {left:10px}
+ .journey-leg .leg-info {column-gap:5px}
+ .journey-leg .leg-info svg {width:16px;height:16px}
+ .handbook .journey-leg summary {gap:4px;padding-inline:6px}
+}
+.handbook .route-preview>summary {min-height:40px;padding-inline:12px;list-style:none}
+.route-preview>summary::-webkit-details-marker {display:none}
+.route-preview>summary:after {content:'';border:solid;border-width:0 1.6px 1.6px 0;width:6px;height:6px;transform:rotate(45deg);margin:-3px 2px 0 1px}
+.route-preview[open]>summary:after {transform:rotate(225deg);margin-top:3px}
+.handbook .journey-leg a,.handbook .journey-leg [data-edit-leg],.handbook .shop-map {
+ color:var(--browse-ink);font-weight:650;text-decoration:underline;text-underline-offset:4px;
+ text-decoration-color:currentColor;text-decoration-thickness:1px;
+}
+.handbook .journey-leg a,.handbook .journey-leg [data-edit-leg] {display:inline-flex;align-items:center;min-height:34px;white-space:nowrap}
+.handbook .journey-list :is(.plan-b,.preparation)>summary {color:var(--browse-ink);font-weight:650}
+.handbook .journey-list :is(.plan-b,.preparation) {border-color:var(--browse-line);background:var(--surface)}
+.handbook .journey-list :is(.plan-b,.preparation):not([open]) {background:var(--browse-wash)}
+.handbook .journey-meta .journey-fold {
+ color:var(--browse-ink);
+ background:radial-gradient(circle at center,var(--browse-wash) 51%,var(--browse-line) 53%,var(--browse-line) 55%,transparent 57%);
+}
+.handbook .journey-meta select.journey-status {border-color:var(--line-strong)}
+.handbook .stop-index button:after {content:'';margin-left:auto;width:6px;height:6px;border:solid var(--browse-ink);border-width:1.5px 1.5px 0 0;transform:rotate(45deg);flex:none;align-self:center}
+.handbook .stop-index button {padding-right:7px}
+.handbook a.journey-place>svg {color:var(--browse-ink)}
+.handbook .hero-edit-button,.weather small,.handbook .hero .fx-rate a {text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.handbook .weather small {width:fit-content}
+.handbook :is(button,a,summary,select):focus-visible {outline:3px solid var(--green);outline-offset:2px}
+.handbook .hero :is(a,button,select):focus-visible {outline-color:white}
+.handbook .map-tools button:focus-visible {outline-offset:-3px}
+@media(hover:hover){
+ .handbook :is(.browse-action,.card-action,.reservation .map-link,.journey-leg summary,.route-preview>summary,.journey-meta .journey-fold):hover {
+  background:var(--browse-hover);border-color:var(--browse-ink);color:var(--browse-ink)
+ }
+ .handbook .journey-leg :is(a,button):hover {color:#672809;text-decoration-thickness:2px}
+ .handbook .plan-entry button:not(.planner-primary):hover {background:var(--soft);border-color:var(--green)}
+}
+.handbook :is(.browse-action,.card-action,.reservation .map-link,.journey-leg summary,.route-preview>summary,.journey-meta .journey-fold):active {
+ background:var(--browse-ink);color:white;border-color:var(--browse-ink)
+}
+@container (max-width:305px){
+ .handbook .card-action {font-size:12px;padding-inline:9px;gap:4px}
+}
+@container (max-width:215px){
+ .handbook .card-action {padding-inline:5px}
+}
+@container (max-width:260px){
+ .day-info .browse-action {font-size:12px;min-width:99px;gap:4px;padding:6px 7px}
+ .day-label {gap:6px;letter-spacing:.04em}
+}
 .handbook .estimate-day {display:flex;align-items:center;justify-content:center;gap:7px;font-size:14px;
  width:100%;min-height:43px;border-radius:10px;background:var(--soft);color:var(--green);border:1px solid var(--line-strong);
  padding:7px 11px;margin-top:14px}

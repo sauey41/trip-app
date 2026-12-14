@@ -35,8 +35,8 @@ html[data-travel-theme=snow] .handbook .hero {
 .handbook .days[hidden]+#content {padding-top:26px;scroll-margin-top:0}
 .day-layout {display:grid;grid-template-columns:29% minmax(0,1fr);gap:clamp(26px,4vw,60px);align-items:start}
 .day-info {position:sticky;top:121px;min-width:0;max-height:calc(100dvh - 218px);overflow:auto;scrollbar-width:thin;padding-right:4px}
-.day-label {display:flex;align-items:center;gap:12px;font-size:13px;letter-spacing:.1em;color:var(--green);font-weight:750}
-.day-label button {margin-left:auto;background:transparent;border:0;color:var(--green);font-size:12px;font-weight:600;padding:6px 0 6px 12px}
+.day-label {display:flex;align-items:center;flex-wrap:wrap;gap:6px 9px;font-size:13px;letter-spacing:.1em;color:var(--green);font-weight:750}
+.day-label button {margin-left:auto}
 .day-label span {font-size:12px;letter-spacing:0;font-weight:550}
 .day-info h2 {font:650 clamp(22px,2vw,28px)/1.42 system-ui,sans-serif;letter-spacing:0;color:var(--ink);margin:8px 0;overflow-wrap:anywhere;text-wrap:balance}
 .day-theme,.day-intro {font-size:14px;line-height:1.7;color:var(--muted);margin:5px 0 12px}
@@ -107,7 +107,7 @@ html[data-travel-theme=snow] .handbook .hero {
 .card-note strong {color:var(--green);font-weight:650}
 .journey-card .plan-b,.journey-card .preparation {background:transparent;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.6}
 .journey-card details summary {color:var(--green);cursor:pointer;font-weight:600}
-.card-footer {display:flex;align-items:center;gap:0 22px;flex-wrap:wrap;margin:14px 0 -10px;padding-top:3px;border-top:1px solid var(--line)}
+.card-footer {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:15px 0 0}
 .card-action,.journey-fold {display:inline-flex;align-items:center;gap:6px;min-height:42px;text-decoration:none;background:transparent;border:0;padding:0}
 .card-action {font-size:14px;font-weight:600;color:var(--green)}
 .card-action svg {width:16px;height:16px;stroke-width:1.9}
@@ -129,7 +129,7 @@ html[data-travel-theme=snow] .handbook .hero {
  .card-note {padding:9px 11px;gap:7px}
  .card-note svg {width:15px;height:15px}
  .card-note p {font-size:13px}
- .card-footer {gap:0 17px;margin:11px 0 -9px;padding-top:2px}
+ .card-footer {margin-top:12px}
  .card-action {font-size:13px}
  .journey-fold {font-size:12px}
 }
@@ -141,7 +141,7 @@ html[data-travel-theme=snow] .handbook .hero {
  .journey-meta strong {font-size:13px}
  .journey-meta .journey-fold {width:28px}
  .journey-meta:has(.journey-fold) .journey-status {padding-inline:3px}
- .card-footer {gap:0 12px}
+ .card-footer {gap:6px}
  .card-action,.journey-fold {gap:4px}
 }
 @container (max-width:235px) {
@@ -151,11 +151,11 @@ html[data-travel-theme=snow] .handbook .hero {
  .card-action {font-size:12px}
  .card-action svg {width:14px;height:14px}
 }
-.journey-leg {display:flex;position:relative;align-items:center;flex-wrap:wrap;gap:0 18px;padding:13px 12px 13px 62px;min-height:56px;color:var(--muted);font-size:13px}
+.journey-leg {display:flex;position:relative;align-items:center;flex-wrap:wrap;gap:4px 12px;padding:13px 12px 13px 62px;min-height:56px;color:var(--muted);font-size:13px}
 .journey-leg details summary {list-style:none}
 .journey-leg details summary::-webkit-details-marker {display:none}
-.journey-leg details summary::after {content:'⌄';margin-left:5px}
-.journey-leg details[open] summary::after {content:'⌃'}
+.journey-leg details summary::after {content:'';width:6px;height:6px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:rotate(45deg);margin:-3px 2px 0 1px}
+.journey-leg details[open] summary::after {transform:rotate(225deg);margin-top:3px}
 .journey-leg::before {content:'';position:absolute;left:37px;top:0;bottom:0;border-left:2px dashed var(--line-strong)}
 .leg-info {display:flex;align-items:center;flex-wrap:wrap;gap:6px 11px;line-height:1.5}
 .leg-info svg {flex:none;width:19px;height:19px;color:var(--green)}
@@ -163,6 +163,7 @@ html[data-travel-theme=snow] .handbook .hero {
 .journey-leg a,.journey-leg button,.journey-leg summary {font:550 13px/1.6 system-ui,sans-serif;color:var(--green);background:transparent;border:0;padding:4px 0;text-decoration:none;cursor:pointer}
 .journey-leg details {margin:0 0 0 auto}
 .journey-leg details[open] {flex-basis:100%}
+.journey-leg details[open] summary {margin-left:auto}
 .journey-leg p {font-size:14px;line-height:1.7;margin:2px 0 6px;white-space:pre-line;overflow-wrap:anywhere}
 .journey-list .branch-stop {display:block;margin:15px 0;padding:0}
 .journey-list .branch-stop:before,.journey-list .branch-stop>.marker,.journey-list .branch-stop>.time {display:none}
@@ -241,7 +242,7 @@ html[data-travel-theme=snow] .handbook .hero {
  .journey-place .place-thumb {width:78px;min-height:56px;max-height:76px}
  .journey-place h3 {font-size:17px}
  .journey-place p {font-size:13px}
- .journey-leg {padding:9px 0 9px 31px;gap:0 10px;min-height:48px;font-size:12px}
+ .journey-leg {padding:8px 0 8px 31px;gap:4px 8px;min-height:48px;font-size:12px}
  .journey-leg::before {left:15px}
  .leg-info {gap:5px 8px}
  .leg-info svg {width:16px;height:16px}

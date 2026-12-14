@@ -98,6 +98,17 @@ try{
  await page.goto(base+'/trips/'+branchTrip.id);
  await page.getByText('分支行程交互演示',{exact:true}).waitFor();
  assert.equal(await page.getByText('小樽运河散步（Plan A）',{exact:true}).isVisible(),false);
+ // The day controls retain icons, labels and keyboard focus through re-rendering.
+ const mode=page.locator('[data-day-fold]');
+ await mode.press('Enter');
+ assert.equal(await mode.innerText(),'展开全部');
+ assert.equal(await mode.locator('svg').count(),1);
+ assert.ok(await mode.evaluate(button=>button===document.activeElement));
+ await mode.press('Enter');
+ assert.equal(await mode.innerText(),'精简浏览');
+ await page.locator('[data-route-overview] svg').click();
+ await page.locator('.day-overview[open]').waitFor();
+ await page.keyboard.press('Escape');
  // A link-free stop folds from the header without leaving an empty action row.
  const firstStop=page.locator('#stop-demo-hokkaido-start');
  assert.equal(await firstStop.locator('.card-footer').count(),0);
