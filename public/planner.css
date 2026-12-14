@@ -45,7 +45,6 @@
 .plan-row > :not(.plan-grip) {grid-column:2; min-width:0; overflow-wrap:anywhere}
 .planner-dialog .plan-grip {grid-column:1; grid-row:1; width:32px; padding:0; font-size:23px;
  touch-action:none; cursor:grab; background:var(--soft); user-select:none}
-.plan-row.plan-drop {outline:2px solid var(--green); outline-offset:-2px}
 .plan-stop-main {display:flex; align-items:center; gap:8px}
 .plan-stop-main small {display:block; color:var(--muted); margin-top:4px}
 .plan-row-actions {display:flex; flex-wrap:wrap; gap:6px}
@@ -82,3 +81,43 @@
  .stop-title .place-thumb {width:38px;height:38px}
  .plan-row {padding:6px; gap:5px}
 }
+
+/* Direct desktop drag and compact, touch-friendly sorting sheet. */
+.handbook [data-sort-stop],.plan-row {cursor:grab;user-select:none}
+[data-sort-stop] img,.plan-row img {-webkit-user-drag:none}
+@media(hover:hover) and (pointer:fine){
+ .handbook [data-sort-stop]:hover::after {
+  content:"⠿";display:grid;place-items:center;color:white;font-size:26px;background:#142b4660
+ }
+}
+.planner-dialog.sorting {width:min(590px,calc(100% - 20px))}
+.sorting .plan-row-actions,.sorting .plan-row [data-plan-action],.sorting .plan-row details>p {display:none}
+.sorting .plan-row {grid-template-columns:38px minmax(0,1fr) auto;gap:6px;position:relative}
+.sorting .plan-row>.plan-grip {min-height:46px;width:38px;align-self:start}
+.sorting .plan-row>.plan-grip:disabled {cursor:default;opacity:.25}
+.sorting .plan-row>.sort-arrows {grid-column:3;grid-row:1;display:flex;gap:2px;align-self:start;padding-top:3px}
+.sorting .sort-arrows button {display:grid;place-items:center;padding:0;width:34px;min-height:40px;border-color:transparent}
+.sort-arrows button::after {content:"";width:8px;height:8px;border:2px solid currentColor;border-width:2px 2px 0 0;transform:translateY(2px) rotate(-45deg)}
+.sort-arrows button[data-shift="1"]::after {transform:translateY(-2px) rotate(135deg)}
+.sorting .sort-arrows button:disabled {opacity:.17}
+.sorting .sort-arrows button:enabled:hover {background:var(--soft)}
+.sorting .plan-row>details {grid-column:1/-1;cursor:auto}
+.sorting .plan-row>details[data-plan-details^="group:"] {grid-row:1;grid-column:2/-1}
+.sorting .plan-row>details[data-plan-details^="group:"]>summary {padding:11px 76px 11px 0}
+.sorting .plan-row>details[data-plan-details^="group:"]>.plan-option {margin-left:-42px}
+.sorting .plan-row>details[data-plan-details^="shops:"]>summary {padding-left:44px;color:var(--muted);font-size:13px}
+.sorting .plan-row>.place-thumb {display:none}
+.sorting .plan-row .plan-stop-main {font-size:14px;line-height:1.4}
+.sorting .plan-stop-main>div {min-width:0}
+.sorting .plan-stop-main strong {display:block;text-wrap:balance}
+.sorting .plan-stop-main small {margin-top:2px;font-size:12px;font-variant-numeric:tabular-nums}
+.sorting .plan-stop-main .place-thumb {width:40px;height:40px}
+.sorting .planner-body {background:var(--paper);padding-top:6px}
+.sorting .planner-hint {margin-bottom:14px}
+@media(max-width:375px){.sorting .plan-stop-main .place-thumb {display:none}}
+.moving-row {opacity:.48}
+.sort-ghost {position:fixed;z-index:1000;pointer-events:none;max-width:min(75vw,360px);background:var(--green);
+ font-size:14px;font-weight:600;line-height:1.5;padding:10px 16px;border-radius:10px;box-shadow:0 4px 20px #0002;
+ color:white;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.handbook .insert-before {box-shadow:0 -4px 0 var(--green)}
+.handbook .insert-after {box-shadow:0 4px 0 var(--green)}

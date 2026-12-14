@@ -98,6 +98,26 @@ try{
  await page.goto(base+'/trips/'+branchTrip.id);
  await page.getByText('分支行程交互演示',{exact:true}).waitFor();
  assert.equal(await page.getByText('小樽运河散步（Plan A）',{exact:true}).isVisible(),false);
+ // A link-free stop folds from the header without leaving an empty action row.
+ const firstStop=page.locator('#stop-demo-hokkaido-start');
+ assert.equal(await firstStop.locator('.card-footer').count(),0);
+ const disclosure=firstStop.locator('.journey-meta [data-toggle-stop]');
+ await disclosure.click();
+ assert.equal(await firstStop.locator('.journey-summary').isVisible(),false);
+ await disclosure.click();
+ assert.ok(await firstStop.locator('.journey-name .journey-summary').isVisible());
+ // Reorder inside one option without changing its siblings or committing on cancel.
+ await page.locator('[data-open-sort]').click();
+ const sorting=page.locator('.planner-dialog.sorting');
+ await sorting.locator('[data-plan-details="group:demo-morning-choice"] > summary').click();
+ const routeRows=sorting.locator('[data-list="option:demo-plan-a"] > .plan-row');
+ await routeRows.first().locator('[data-shift="1"]').click();
+ assert.match(await routeRows.first().innerText(),/小樽午餐/);
+ page.once('dialog',dialog=>dialog.accept());
+ await sorting.locator('[data-plan-action="close"]').click();
+ await sorting.waitFor({state:'hidden'});
+ const persisted=await request.get(base+'/api/trips/'+branchTrip.id).then(r=>r.json());
+ assert.equal(persisted.trip.days[0].routeGroups[0].options[0].stopIds[0],'demo-otaru-canal');
  await page.locator('[data-route-option="demo-plan-a"]').click();
  await page.locator('.chosen-route-title').filter({hasText:'Plan A'}).waitFor();
  assert.equal(await page.locator('[data-route-toggle="demo-morning-choice"]').getAttribute('aria-expanded'),'false');

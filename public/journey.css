@@ -81,7 +81,19 @@ html[data-travel-theme=snow] .handbook .hero {
 .progress-incomplete .journey-status {color:#894128;background:#fff1e9}
 .journey-name h3,.journey-place h3 {font:680 22px/1.32 system-ui,sans-serif;color:var(--ink);margin:5px 0 0;text-wrap:pretty;overflow-wrap:anywhere}
 .journey-card .journey-body {display:grid;min-width:0;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:15px}
-.journey-card .journey-body[hidden],.journey-card .journey-body:empty,.journey-body[hidden]+.card-footer .card-action {display:none}
+.journey-card .journey-body[hidden],.journey-card .journey-body:empty,.card-footer[hidden] {display:none}
+.journey-name h3 .keep-together {display:inline-block;max-width:100%;vertical-align:top}
+.journey-meta strong {margin-right:auto}
+.journey-meta:has(.journey-fold) {column-gap:4px}
+.journey-name .journey-summary {margin-top:5px;line-height:1.5;color:color-mix(in srgb,var(--ink) 58%,var(--muted))}
+.journey-body>.journey-summary {padding-left:12px;border-left:3px solid var(--line-strong)}
+.journey-top:has(.journey-summary:not([hidden])) .place-thumb {max-height:104px}
+.journey-meta .journey-fold {
+ flex:none;justify-content:center;min-height:34px;width:34px;border-radius:50%;margin:-3px 0;
+ background:radial-gradient(circle,var(--soft) 54%,transparent 56%);color:var(--green)
+}
+.journey-meta .journey-fold span {position:absolute;clip-path:inset(50%);overflow:hidden;white-space:nowrap;width:1px;height:1px}
+.journey-meta .journey-fold:hover {background:var(--soft)}
 .journey-card .journey-body>* {margin:0}
 .journey-summary,.journey-place p {font-size:16px;line-height:1.65;color:color-mix(in srgb,var(--ink) 78%,var(--muted));margin:0;white-space:pre-line;overflow-wrap:anywhere}
 .journey-place p {font-size:14px;color:var(--muted)}
@@ -102,7 +114,7 @@ html[data-travel-theme=snow] .handbook .hero {
 .journey-fold {margin-left:auto;color:var(--muted);font-size:13px;font-weight:500}
 .journey-fold::after {content:'';width:6px;height:6px;transform:rotate(45deg);border-top:1.6px solid;border-left:1.6px solid;margin:4px 3px 0 2px}
 .journey-fold[aria-expanded=false]::after {transform:rotate(225deg);margin-block:-3px 0}
-.journey-body[hidden]+.card-footer,.card-footer:not(:has(.card-action)) {border:0;margin-top:0;padding-top:0}
+
 .card-action:hover,.journey-fold:hover {color:var(--ink)}
 @container (max-width:480px) {
  .journey-top {gap:12px}
@@ -112,6 +124,8 @@ html[data-travel-theme=snow] .handbook .hero {
  .journey-status {font-size:11px;padding:5px 7px}
  .journey-card .journey-body {gap:10px;margin-top:12px}
  .journey-summary {font-size:15px}
+ .journey-top:has(.journey-summary:not([hidden])) .place-thumb {max-height:84px}
+ .journey-name .journey-summary {font-size:14px}
  .card-note {padding:9px 11px;gap:7px}
  .card-note svg {width:15px;height:15px}
  .card-note p {font-size:13px}
@@ -121,13 +135,17 @@ html[data-travel-theme=snow] .handbook .hero {
 }
 @container (max-width:305px) {
  .journey-top {gap:10px}
+ .journey-top:has(.journey-summary:not([hidden])) .place-thumb {max-height:73px}
  .journey-top .place-thumb {width:69px;min-height:54px;max-height:68px}
  .journey-name h3 {font-size:17px}
  .journey-meta strong {font-size:13px}
+ .journey-meta .journey-fold {width:28px}
+ .journey-meta:has(.journey-fold) .journey-status {padding-inline:3px}
  .card-footer {gap:0 12px}
  .card-action,.journey-fold {gap:4px}
 }
 @container (max-width:235px) {
+ .journey-top:has(.journey-summary:not([hidden])) .place-thumb {max-height:57px}
  .journey-top .place-thumb {width:50px;min-height:48px;max-height:58px}
  .journey-name h3 {font-size:16px}
  .card-action {font-size:12px}

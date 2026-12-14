@@ -11,6 +11,7 @@ import {activeStops,timelineItems} from './branches.js';
 import {branchCard} from './branch-view.js';
 import {legRow,estimatedPairs} from './journey.js';
 import {createPlanner,createTripStarter,placeThumb,navigationUrl,restoreThumbnail} from './planner.js';
+import {wireSort} from './sort.js';
 import {createTemplateShare} from './template-copy.js';
 applyTripTheme();
 const paths={
@@ -34,7 +35,7 @@ const tripDate=(start,end)=>start&&end&&start.slice(0,4)===end.slice(0,4)?`${sta
 const destination=()=>{const raw=(trip.cityTo||trip.days[0]?.city||'目的地').trim(),places=raw.split(/\s*[、，,＋+＆&]\s*/).filter(Boolean);return places.length>1&&places.length<=4?places.map(esc).join('<em>&amp;</em>'):esc(raw);};
 function renderStats(){document.querySelector('.stats').innerHTML=`<span>${icon('calendar')}${trip.days.length} 天行程</span><span>${icon('walk')}${esc(trip.travelers)}</span><span class="pending-stat">${icon('check')}${pendingPreparationCount(trip)} 项待办</span>`;}
 function tipText(value){return String(value||'').split(/\n+/).map(line=>line.trim()).filter(Boolean).map(line=>{const match=/^([^：:\d]{1,12})[:：]\s*/.exec(line);return `<p>${match?`<strong>${esc(match[1])}：</strong>${esc(line.slice(match[0].length))}`:esc(line)}</p>`;}).join('');}
-const titleHtml=value=>esc(value).replace(/(商店|酒店|车站|餐厅|商场|美术馆|博物馆|咖啡馆|书店|公园|教堂|会场|机场|码头)/g,'<span class="keep-together">$1</span>');
+const titleHtml=value=>esc(value).replace(/(（[^（）\n]{1,7}）|商店|酒店|车站|餐厅|商场|美术馆|博物馆|咖啡馆|书店|公园|教堂|会场|机场|码头)/g,'<span class="keep-together">$1</span>');
 function shopList(shops){return shops?.length?`<section class="shop-section"><strong>逛店顺序</strong><ul class="shop-list">${shops.map(shop=>{const name=String(shop.name||''),cut=name.lastIndexOf(' '),characters=[...name],splitChinese=cut<0&&/\p{Script=Han}/u.test(name)&&characters.length>4,lead=cut>0?name.slice(0,cut+1):splitChinese?characters.slice(0,-4).join(''):'',tail=cut>0?name.slice(cut+1):splitChinese?characters.slice(-4).join(''):name;return `<li>${placeThumb(shop,staticMapKey,{photos:false})}<div class="shop-copy"><div class="shop-heading">${shop.tag?`<span class="shop-tag">${esc(shop.tag)}</span>`:''}<span class="shop-name">${esc(lead)}<span class="shop-tail">${esc(tail)}${shop.location?`<a class="shop-map" href="${esc(mapUrl(shop.location))}" target="_blank" rel="noopener noreferrer" aria-label="导航到 ${esc(shop.name)}" title="导航到 ${esc(shop.name)}">${icon('map')}</a>`:''}</span></span></div>${shop.detail?`<p>${esc(shop.detail)}</p>`:''}</div></li>`;}).join('')}</ul></section>`:'';}
 function stopLink(url,label,symbol){
  const href=safeUrl(url);
@@ -54,7 +55,9 @@ function stopCard(s,index,stops,preview=false,previous=stops[index-1]){
  const gallery=photos.length?`<section class="photo-reference"><strong>图片参考</strong><div class="photo-grid">${photos.map(p=>`<button type="button" class="photo-thumb" data-photo="${esc(p.id)}" data-photo-name="${esc(p.caption||p.name)}" aria-label="查看${esc(p.caption||'图片')}原图"><img src="/api/photos/${esc(p.id)}" alt="${esc(p.caption||p.name)}" loading="lazy"></button>`).join('')}</div></section>`:'';
  const extensions=(s.extensions||[]).map(ext=>`<details class="plan-b"><summary>${esc(ext.title)}</summary><p>${esc(ext.body)}</p></details>`).join('');
  const actions=map+reference;
- const detail=`${summary?`<p class="journey-summary">${esc(summary)}</p>`:''}
+ const brief=summary&&!summary.includes('\n')&&Array.from(summary).length<=36;
+ const summaryLine=summary?`<p class="journey-summary" id="summary-${esc(s.id)}" ${folded?'hidden':''}>${esc(summary)}</p>`:'';
+ const detail=`${brief?'':summaryLine}
   ${shopList(s.shops)}${tips}${checklist}${gallery}${extensions}
   ${s.alternative?`<details class="plan-b"><summary>其他提示</summary><p>${esc(s.alternative)}</p></details>`:''}
   ${s.source?`<small class="source">${esc(s.source)}</small>`:''}`.trim();
@@ -62,19 +65,21 @@ function stopCard(s,index,stops,preview=false,previous=stops[index-1]){
   `<span class="journey-status">${preview?'备选':labels[progress]}</span>`;
  const time=s.time?[s.time,s.endTime].filter(Boolean).join(' – '):s.endTime?'截至 '+s.endTime:'时间待定';
  const tag=s.status==='confirmed'||(!preview&&s.status==='optional')?labels[s.status]:'';
+ const hasDetails=brief||detail||actions;
+ const foldLabel=folded?'展开详情':'收起';
+ const foldButton=hasDetails?`<button type="button" class="journey-fold" data-toggle-stop="${esc(s.id)}" aria-expanded="${!folded}" aria-controls="body-${esc(s.id)}${brief?' summary-'+esc(s.id):''}" title="${foldLabel}"><span>${foldLabel}</span></button>`:'';
  return legRow(previous,s,{editable,first:!previous})+`<article class="journey-card progress-${progress}" id="stop-${esc(s.id)}">
   <div class="journey-top">
    ${placeThumb(s,staticMapKey,{city:trip.days[selected].city})}
    <div class="journey-name">
-    <div class="journey-meta"><strong>${esc(time)}</strong>${control}</div>
+    <div class="journey-meta"><strong>${esc(time)}</strong>${control}${folded||!actions?foldButton:''}</div>
     <h3>${titleHtml(s.title)}</h3>
+    ${brief?summaryLine:''}
     ${tag||updated?`<small>${esc([tag,updated?'更新于 '+updated+(s.progressUpdatedBy==='ai'?' · AI':''):''].filter(Boolean).join(' · '))}</small>`:''}
    </div>
   </div>
-  ${detail||actions?`<div class="journey-body" id="body-${esc(s.id)}" ${folded?'hidden':''}>${detail}</div>
-   <div class="card-footer">${actions}
-    <button type="button" class="journey-fold" data-toggle-stop="${esc(s.id)}" aria-expanded="${!folded}" aria-controls="body-${esc(s.id)}">${folded?'展开详情':'收起'}</button>
-   </div>`:''}
+  ${hasDetails?`<div class="journey-body" id="body-${esc(s.id)}" ${folded?'hidden':''}>${detail}</div>`:''}
+  ${actions?`<div class="card-footer" ${folded?'hidden':''}>${actions}${folded?'':foldButton}</div>`:''}
  </article>`;
 }
 function itinerary(d,weekday){
@@ -98,7 +103,7 @@ function itinerary(d,weekday){
   <div class="day-meter"><span>已完成 ${done} / ${active.length} 站</span>
    ${canEdit()&&estimatedPairs(active).length?'<button type="button" class="estimate-day" data-estimate-day>MiMo 估算路程时间</button>':''}</div>
   <progress value="${done}" max="${active.length||1}" aria-label="今日进度"></progress>
-  ${planningEntry()}
+  ${planningEntry(canEdit()&&d.stops.length>1)}
   <nav class="stop-index" aria-label="跳转到地点">${navigation}</nav>
  </aside><section class="journey-list" aria-label="当日安排">
  ${d.demo?'<div class="demo-banner"><strong>分支行程交互演示</strong><br>以下为虚构示例，仅用于体验路线选择。</div>':''}
@@ -130,14 +135,21 @@ function render(){if(view!=='chat')chat.hide();const d=trip.days[selected];rende
  document.querySelector('.days').innerHTML=trip.days.map((d,i)=>`<button class="day ${i===selected?'active':''}" data-day="${i}" aria-pressed="${i===selected}"><strong>${d.demo?'演示日':d.date?dateLabel(d.date):'第 '+(i+1)+' 天'}</strong><span>${esc(d.city.split('→').at(-1).split('（')[0].trim())}</span></button>`).join('');
  document.querySelector('.bottom-nav').innerHTML=tabs.filter(([id])=>id!=='chat'||canEdit()).map(([id,img,label])=>`<button data-view="${id}" ${id===view?'aria-current="page"':''}>${icon(img)}<span>${label}</span></button>`).join('');
  if(view==='itinerary'){if(!d){content.innerHTML=planningEntry()+empty('旅行还没有安排。');return;}const weekday=d.date?new Date(d.date+'T12:00:00').toLocaleDateString('zh-CN',{weekday:'long'}):'日期待定';
-  content.innerHTML=itinerary(d,weekday);}
+  content.innerHTML=itinerary(d,weekday);
+  if(canEdit()&&timelineItems(d).length>1){
+   for(const thumb of content.querySelectorAll('.journey-list > .journey-card > .journey-top > .place-thumb')){
+    thumb.dataset.sortStop='';
+    thumb.title='按住图片上下拖动，松开后预览顺序';
+   }
+  }
+ }
  if(view==='map')content.innerHTML=dailyMap(d);
  if(view==='bookings'){const records=filteredRecords('bookings'),active=records.filter(b=>!b.used),used=records.filter(b=>b.used);content.innerHTML=heading('预订','餐厅、参观与服务')+`<p class="intro">只展示你有权查看的资料；个人资料不会随行程自动分享。已使用的记录可展开查看。</p>`+recordFilters()+(active.length?`<div class="reservation-grid">${active.map(reservationCard).join('')}</div>`:used.length?'<p class="muted">当前预订均已使用。</p>':empty('还没有预订记录。'))+(used.length?`<details class="used-bookings"><summary>已核销 / 已使用 · ${used.length} 项 <span>点击展开</span></summary><div class="reservation-grid">${used.map(reservationCard).join('')}</div></details>`:'');}
  if(view==='tickets')content.innerHTML=heading('票券','出行与入场凭证')+`<p class="intro">只展示你自己的资料和同行者授权给你的机票、酒店等凭证。</p>`+recordFilters()+(filteredRecords('tickets').length?`<div class="reservation-grid">${filteredRecords('tickets').map(ticketCard).join('')}</div>`:empty('还没有票券或确认单。'));
  if(view==='chat')void chat.show();
 }
 const newTripButton='<button type="button" data-new-trip>新建行程</button>';
-const planningEntry=()=>'<div class="plan-entry">'+(canEdit()?'<button type="button" class="planner-primary" data-open-planner>调整行程</button>':'')+newTripButton+(permission==='owner'?'<button type="button" data-open-template>分享攻略模板</button>':'')+'</div>';
+const planningEntry=(sortable=false)=>'<div class="plan-entry">'+(canEdit()?'<button type="button" class="planner-primary" data-open-planner>调整行程</button>':'')+(sortable?'<button type="button" data-open-sort>拖动排序</button>':'')+newTripButton+(permission==='owner'?'<button type="button" data-open-template>分享攻略模板</button>':'')+'</div>';
 const editorContext=()=>({id:tripId,trip,revision,dayIndex:selected,csrf:session.csrf});
 const planner=createPlanner({getContext:editorContext,getMapKey:()=>staticMapKey,onSaved:(id,result,dayId)=>{
  if(tripId!==id)return;
@@ -146,6 +158,15 @@ const planner=createPlanner({getContext:editorContext,getMapKey:()=>staticMapKey
  document.querySelector('.trip-date').textContent=tripDate(trip.startDate,trip.endDate);
  render();
 }});
+wireSort(content,{
+ start(event){
+  const grip=event.target.closest('[data-sort-stop]');
+  if(!grip||event.pointerType!=='mouse'||!canEdit())return;
+  const row=grip.closest('.journey-card');
+  return {row,rows:[...row.parentElement.querySelectorAll(':scope > article')],scroll:document.scrollingElement};
+ },
+ drop:({from,to})=>planner.openSort({from,to})
+});
 const templateShare=createTemplateShare(editorContext);
 const tripStarter=createTripStarter(()=>session.csrf,id=>{location.href=tripPath(id)+'?plan=1';});
 content.addEventListener('click',event=>{
@@ -163,6 +184,7 @@ content.addEventListener('click',event=>{
  if(event.target.closest('[data-estimate-day]')&&canEdit())planner.open(null,true);
  const jump=event.target.closest('[data-jump]');
  if(jump)document.getElementById('stop-'+jump.dataset.jump)?.scrollIntoView({block:'center'});
+ if(event.target.closest('[data-open-sort]')&&canEdit())planner.openSort();
  if(event.target.closest('[data-open-planner]')&&canEdit())planner.open();
  if(event.target.closest('[data-open-template]')&&permission==='owner')void templateShare.open();
  if(event.target.closest('[data-new-trip]')&&session)tripStarter.open();
@@ -175,7 +197,24 @@ const sharing=createSharingUI({getTripId:()=>tripId,getTripTitle:()=>trip.title,
 document.querySelector('.days').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(!b)return;const wasScrolled=document.querySelector('.days').getBoundingClientRect().top<=1;selected=Number(b.dataset.day);render();if(wasScrolled)content.scrollIntoView({block:'start'});const active=document.querySelector(`[data-day="${selected}"]`);active.focus({preventScroll:true});active.scrollIntoView({block:'nearest',inline:'center'});});
 document.querySelector('.bottom-nav').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(!b)return;view=b.dataset.view;render();content.focus({preventScroll:true});content.scrollIntoView({block:'start'});});
 content.addEventListener('change',async e=>{const progress=e.target.closest('[data-stop-progress]');if(progress){const request=tripRequest;progress.disabled=true;try{const result=await api(`/api/trips/${tripId}/stops/${progress.dataset.stopProgress}/progress`,{method:'PATCH',headers:{'Content-Type':'application/json','X-CSRF-Token':session.csrf},body:JSON.stringify({progress:progress.value})});if(request!==tripRequest)return;const stop=trip.days.flatMap(d=>d.stops).find(s=>s.id===progress.dataset.stopProgress);revision=result.revision;if(stop)Object.assign(stop,result);collapsedStops.add(progress.dataset.stopProgress);render();}catch(error){progress.disabled=false;alert(error.message);}return;}const input=e.target.closest('[data-preparation]');if(!input)return;const request=tripRequest;input.disabled=true;try{const result=await api(`/api/trips/${tripId}/${input.dataset.prepGroup?'route-groups/'+input.dataset.prepGroup:'stops/'+input.dataset.stop}/preparations/${input.dataset.preparation}`,{method:'PATCH',headers:{'Content-Type':'application/json','X-CSRF-Token':session.csrf},body:JSON.stringify({done:input.checked})});if(request!==tripRequest)return;const target=input.dataset.prepGroup?trip.days.flatMap(d=>d.routeGroups||[]).find(g=>g.id===input.dataset.prepGroup):trip.days.flatMap(d=>d.stops).find(s=>s.id===input.dataset.stop),item=target?.preparations?.find(p=>p.id===input.dataset.preparation);revision=result.revision;if(item)item.done=result.done;render();}catch(error){input.checked=!input.checked;input.disabled=false;alert(error.message);}});
-content.addEventListener('click',e=>{const button=e.target.closest('[data-toggle-stop]');if(!button)return;const id=button.dataset.toggleStop;if(collapsedStops.has(id))collapsedStops.delete(id);else collapsedStops.add(id);const folded=collapsedStops.has(id);button.setAttribute('aria-expanded',String(!folded));button.textContent=folded?'展开详情':'收起';document.getElementById('body-'+id).hidden=folded;
+content.addEventListener('click',e=>{
+ const button=e.target.closest('[data-toggle-stop]');
+ if(!button)return;
+ const id=button.dataset.toggleStop,card=button.closest('.journey-card');
+ const folded=button.getAttribute('aria-expanded')==='true';
+ if(folded)collapsedStops.add(id);else collapsedStops.delete(id);
+ button.setAttribute('aria-expanded',String(!folded));
+ button.querySelector('span').textContent=button.title=folded?'展开详情':'收起';
+ card.querySelector('.journey-body').hidden=folded;
+ const summary=card.querySelector('.journey-summary');
+ if(summary)summary.hidden=folded;
+ const footer=card.querySelector('.card-footer');
+ if(footer){
+  footer.hidden=folded;
+  (folded?card.querySelector('.journey-meta'):footer).append(button);
+  button.focus({preventScroll:true});
+ }
+ if(folded&&card.getBoundingClientRect().top<0)card.scrollIntoView({block:'start'});
  const toggle=content.querySelector('[data-day-fold]');
  if(toggle){
   const compact=activeStops(trip.days[selected]).every(s=>collapsedStops.has(s.id));

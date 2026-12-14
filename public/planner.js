@@ -1,3 +1,4 @@
+import {wireSort} from './sort.js';
 import {illustration,estimatedPairs} from './journey.js';
 import {api,esc,mapUrl} from './shared.js';
 import {activeStops,timelineItems,pruneRouteGroups} from './branches.js';
@@ -43,7 +44,7 @@ export function createPlanner({getContext,onSaved,getMapKey}) {
  dialog.innerHTML='<header><h2 id="planner-title">调整行程</h2><button type="button" data-plan-action="close" aria-label="关闭调整行程">×</button></header><div class="planner-body"></div><footer><p role="status"></p><button type="button" class="planner-primary" data-plan-action="save">保存行程</button></footer>';
  document.body.append(dialog);
  const body=dialog.querySelector('.planner-body'), status=dialog.querySelector('[role="status"]');
- let draft, context, dayIndex, editing, dirty=false, busy=false, drag, changedTimeOrder=false, openDetails=new Set();
+ let draft, context, dayIndex, editing, dirty=false, busy=false, sorting=false, changedTimeOrder=false, openDetails=new Set();
  const day=()=>draft.days[dayIndex];
  const selectedStop=()=>day()?.stops.find(stop=>stop.id===editing?.stopId);
  const selectedShop=()=>day()?.stops.find(stop=>stop.id===editing?.shopStop)?.shops?.[editing?.shopIndex];
@@ -54,7 +55,7 @@ export function createPlanner({getContext,onSaved,getMapKey}) {
   if(!dirty&&!hasFormChanges()||window.confirm('放弃这次未保存的调整？'))dialog.close();
  }
  dialog.addEventListener('cancel',event=>{event.preventDefault();close();});
- dialog.addEventListener('close',()=>{editing=null;draft=null;drag=null;});
+ dialog.addEventListener('close',()=>{if(dialog.open)return;cancelSort();editing=null;draft=null;body.replaceChildren();});
  dialog.addEventListener('error',restoreThumbnail,true);
  const headers=()=>({'Content-Type':'application/json','X-CSRF-Token':context.csrf});
  const labelDay=(d,i)=>`第 ${i+1} 天 ${d.date?d.date.slice(5):''} · ${d.city}`;
@@ -120,13 +121,27 @@ export function createPlanner({getContext,onSaved,getMapKey}) {
    const list=d?timelineItems(d):[];
    const missing=d?estimatedPairs(activeStops(d)).length:0;
    const estimateButton=missing?button('estimate','MiMo 估算交通 · '+Math.min(missing,40)+' 段'):'';
-   body.innerHTML=top+estimateButton+`<p class="planner-hint">拖动 ⠿ 调整顺序。时间可以在地点内修改。</p><ol class="plan-list" data-list="timeline">${list.map((item,i)=>{
+   const hint=sorting?'拖动左侧手柄或点箭头排序，原时间保留。':'拖动左侧手柄调整顺序。时间可以在地点内修改。';
+   body.innerHTML=(sorting?'':top+estimateButton)+`<p class="planner-hint">${hint}</p><ol class="plan-list" data-list="timeline">${list.map((item,i)=>{
     if(item.stop)return row(i,stopMarkup(item.stop));
     const g=item.group;
     const details=`<details data-plan-details="group:${esc(g.id)}"><summary>${esc(g.title)} · ${g.options.length} 个方案</summary>${g.options.map(o=>
      `<section class="plan-option"><h4>${esc(o.title)} ${button('add','＋ 加地点',`data-option="${esc(o.id)}"`)}</h4><ol class="plan-list" data-list="option:${esc(o.id)}">${o.stopIds.map((id,n)=>row(n,stopMarkup(d.stops.find(s=>s.id===id),true))).join('')}</ol></section>`).join('')}</details>`;
     return row(i,details);
    }).join('')}</ol>${!list.length?'<p>添加第一站，就可以开始排行程。</p>':''}`;
+  }
+  if(sorting){
+   for(const entry of body.querySelectorAll('.plan-row')){
+    const shops=entry.querySelector(':scope > [data-plan-details^="shops:"]');
+    if(shops&&shops.querySelectorAll('.plan-row').length<2)shops.remove();
+    const count=entry.parentElement.children.length;
+    if(count<2){entry.querySelector('.plan-grip').disabled=true;continue;}
+    const index=Number(entry.dataset.rank);
+    entry.insertAdjacentHTML('beforeend',`<div class="sort-arrows">
+     <button type="button" data-shift="-1" aria-label="上移" ${index===0?'disabled':''}></button>
+     <button type="button" data-shift="1" aria-label="下移" ${index===count-1?'disabled':''}></button>
+    </div>`);
+   }
   }
   for(const details of body.querySelectorAll('details'))details.open=openDetails.has(details.dataset.planDetails);
   body.scrollTop=editing?0:scroll;
@@ -150,10 +165,12 @@ export function createPlanner({getContext,onSaved,getMapKey}) {
    moveItem(stop.shops,from,to);
   }
   changedTimeOrder ||= !list.startsWith('shops:');
-  markChanged(changedTimeOrder?'顺序已调整，可按需要修改时间':'顺序已调整');
+  markChanged(changedTimeOrder?'已移到第 '+(to+1)+' 位，请核对时间和路线':'店铺顺序已调整');
   render();
-  [...body.querySelectorAll('[data-list]')].find(element=>element.dataset.list===list)
-   ?.querySelector(`:scope > [data-rank="${to}"] > .plan-grip`)?.focus({preventScroll:true});
+  const moved=[...body.querySelectorAll('[data-list]')].find(element=>element.dataset.list===list)
+   ?.querySelector(`:scope > [data-rank="${to}"] > .plan-grip`);
+  moved?.focus({preventScroll:true});
+  moved?.scrollIntoView({block:'nearest'});
  }
  body.addEventListener('keydown',event=>{
   const grip=event.target.closest('.plan-grip');
@@ -163,26 +180,22 @@ export function createPlanner({getContext,onSaved,getMapKey}) {
   const to=from+(event.key==='ArrowUp'?-1:1);
   if(to>=0&&to<list.children.length)reorder(list.dataset.list,from,to);
  });
- body.addEventListener('pointerdown',event=>{
-  const grip=event.target.closest('.plan-grip');
-  if(!grip||event.button!==0||busy)return;
-  const row=grip.parentElement;
-  drag={id:event.pointerId,start:event.clientY,row,list:row.parentElement,target:row};
-  grip.setPointerCapture(event.pointerId);
+ const cancelSort=wireSort(body,{
+  start(event){
+   if(busy)return;
+   const row=event.target.closest('.plan-row');
+   if(!row)return;
+   const grip=event.target.closest('.plan-grip');
+   if(!grip&&(event.pointerType!=='mouse'||event.target.closest('button,select,summary,input,a,label')))return;
+   return {row,rows:[...row.parentElement.children],scroll:body};
+  },
+  drop:({from,to,row})=>reorder(row.parentElement.dataset.list,from,to)
  });
- body.addEventListener('pointermove',event=>{
-  if(drag?.id!==event.pointerId||Math.abs(event.clientY-drag.start)<5)return;
-  const rows=[...drag.list.children];
-  const target=rows.find(row=>{const box=row.getBoundingClientRect();return event.clientY>=box.top&&event.clientY<=box.bottom;});
-  if(target){drag.target.classList.remove('plan-drop');drag.target=target;target.classList.add('plan-drop');}
-  const bounds=body.getBoundingClientRect();
-  if(event.clientY>bounds.bottom-35)body.scrollTop+=16;
-  else if(event.clientY<bounds.top+35)body.scrollTop-=16;
- });
- for(const type of ['pointerup','pointercancel'])body.addEventListener(type,event=>{
-  if(drag?.id!==event.pointerId)return;
-  const {row,list,target}=drag;drag=null;target.classList.remove('plan-drop');
-  if(type==='pointerup')reorder(list.dataset.list,Number(row.dataset.rank),Number(target.dataset.rank));
+ body.addEventListener('click',event=>{
+  const arrow=event.target.closest('[data-shift]');
+  if(!arrow||busy)return;
+  const row=arrow.closest('.plan-row'),from=Number(row.dataset.rank);
+  reorder(row.parentElement.dataset.list,from,from+Number(arrow.dataset.shift));
  });
  function appendStop(values,optionId){
   const d=day(),option=d.routeGroups?.flatMap(g=>g.options).find(o=>o.id===optionId);
@@ -333,13 +346,22 @@ export function createPlanner({getContext,onSaved,getMapKey}) {
   }
   render();
  });
- return {open(stopId,estimate=false){
+ function open(stopId,estimate=false,sortOnly=false){
   if(dialog.open)return;
   context=getContext();draft=structuredClone(context.trip);dayIndex=context.dayIndex;
+  sorting=sortOnly;
+  dialog.classList.toggle('sorting',sorting);
+  dialog.querySelector('#planner-title').textContent=sorting?'拖动排序 · 第 '+(dayIndex+1)+' 天':'调整行程';
+  dialog.querySelector('[data-plan-action="save"]').textContent=sorting?'保存顺序':'保存行程';
   editing=stopId?{stopId}:draft.days.length?null:{type:'day'};dirty=false;busy=false;changedTimeOrder=false;openDetails=new Set();body.replaceChildren();
   updateStatus('');render();dialog.showModal();
   if(stopId)body.querySelector('[name=transport]').focus();
   if(estimate)body.querySelector('[data-plan-action="estimate"]')?.click();
+ }
+ return {open,openSort(move){
+  if(dialog.open)return;
+  open(null,false,true);
+  if(move)reorder('timeline',move.from,move.to);
  }};
 }
 
