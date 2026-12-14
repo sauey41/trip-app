@@ -36,7 +36,8 @@ html[data-travel-theme=snow] .handbook .hero {
 .day-layout {display:grid;grid-template-columns:29% minmax(0,1fr);gap:clamp(26px,4vw,60px);align-items:start}
 .day-info {position:sticky;top:121px;min-width:0;max-height:calc(100dvh - 218px);overflow:auto;scrollbar-width:thin;padding-right:4px}
 .day-label {display:flex;align-items:center;gap:12px;font-size:13px;letter-spacing:.1em;color:var(--green);font-weight:750}
-.day-label button {margin-left:auto;background:transparent;border:1px solid var(--line-strong);border-radius:7px;color:var(--green);font-size:12px;font-weight:600;padding:5px 10px}
+.day-label button {margin-left:auto;background:var(--green);border:1px solid var(--green);border-radius:7px;color:#fff;font-size:12px;font-weight:600;padding:5px 10px}
+.day-label button:is(:hover,:active) {background:var(--dark);border-color:var(--dark)}
 .day-label span {font-size:12px;letter-spacing:0;font-weight:550}
 .day-info h2 {font:650 clamp(22px,2vw,28px)/1.42 system-ui,sans-serif;letter-spacing:0;color:var(--ink);margin:8px 0;overflow-wrap:anywhere;text-wrap:balance}
 .day-theme,.day-intro {font-size:14px;line-height:1.7;color:var(--muted);margin:5px 0 12px}

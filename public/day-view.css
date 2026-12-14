@@ -1,4 +1,6 @@
-/* A route card scrolls away with the trip cover. Only the date strip stays pinned. */
+/* With a preview, the toolbar owns the gap above both the title and the map. */
+.handbook .hero-inner:has(.route-mini:not([hidden])) .hero-toolbar {margin-bottom:30px}
+.handbook .hero-inner:has(.route-mini:not([hidden])) .hero-title {margin-top:0}
 .handbook .hero-inner:has(.route-mini:not([hidden])) {grid-template-columns:minmax(0,1fr) minmax(310px,42%);column-gap:24px}
 .handbook .hero-inner:has(.route-mini:not([hidden])) :is(.hero-title,.trip-date,.fx-rate) {grid-column:1;overflow-wrap:anywhere}
 .handbook .hero-inner:has(.route-mini:not([hidden])) .fx-rate {grid-row:5;margin-top:12px;flex-wrap:wrap}
@@ -6,15 +8,17 @@
  color:white;background:linear-gradient(122deg,rgb(var(--hero-rgb)/.77),rgb(var(--hero-rgb)/.54)),
  linear-gradient(90deg,#fff2 1px,transparent 1px) 0 0/38px 38px,linear-gradient(#fff2 1px,transparent 1px) 0 0/38px 38px;
 }
-.route-mini {grid-column:2;grid-row:2/6;align-self:center;position:relative;overflow:hidden;isolation:isolate;
- width:100%;padding:0;margin-top:18px;border:1px solid #ffffff45;border-radius:16px;box-shadow:0 4px 20px #07163218;
+.route-mini {grid-column:2;grid-row:2/6;align-self:stretch;display:flex;flex-direction:column;contain:size;min-height:0;position:relative;overflow:hidden;isolation:isolate;
+ width:100%;padding:0;margin:0;border:1px solid #ffffff45;border-radius:16px;box-shadow:0 4px 20px #07163218;
  backdrop-filter:blur(12px);text-align:left;font:inherit}
 .route-mini:hover {border-color:#ffffffbc}
 .route-mini[hidden] {display:none}
 .day-map-svg {display:block;width:100%;height:auto;overflow:hidden}
-.route-mini span {position:absolute;bottom:7px;right:10px;background:rgb(var(--hero-rgb)/.8);font-size:11px;padding:4px 8px;
+.mini-plot {display:block;flex:1;width:100%;min-height:0}
+.mini-plot .day-map-svg {height:100%}
+.route-mini .mini-label {position:absolute;bottom:7px;right:10px;background:rgb(var(--hero-rgb)/.8);font-size:11px;padding:4px 8px;
  border-radius:20px;display:flex;align-items:center;gap:6px;color:white}
-.route-mini span svg {width:14px;height:14px}
+.route-mini .mini-label svg {width:14px;height:14px}
 .handbook .day-overview {width:min(560px,94vw);max-height:85dvh;padding:0;border:0;border-radius:20px;margin:auto;
  background:var(--surface);color:var(--ink);overscroll-behavior:contain}
 .day-overview::backdrop {background:#05182799;backdrop-filter:blur(3px)}
@@ -73,26 +77,35 @@
 }
 @media(max-width:850px){
  .handbook .hero-inner:has(.route-mini:not([hidden])) {grid-template-columns:minmax(0,1fr) 40%;column-gap:12px}
- .handbook .hero-inner:has(.route-mini:not([hidden])) .fx-rate {grid-column:1/-1}
- .route-mini {grid-row:2/5;margin-top:14px}
- .route-mini span {font-size:10px;bottom:4px;right:5px}
+ .route-mini .mini-label {font-size:10px;bottom:4px;right:5px}
 }
 @media(max-width:620px){
  .handbook .hero-inner:has(.route-mini:not([hidden])) {grid-template-columns:minmax(0,1fr) 36%;column-gap:8px}
- .route-mini {grid-row:2/4;border-radius:12px}
- .route-mini .day-map-svg {padding:2px 0}
+ .route-mini {border-radius:12px}
  .route-mini .day-map-svg text {display:none}
- .route-mini span {position:static;justify-content:center;padding:3px 0 4px;border-radius:0;font-size:10px;gap:2px}
- .handbook .hero-inner:has(.route-mini:not([hidden])) .stats {grid-column:1/-1}
+ .route-mini .day-map-svg path[stroke="#ffda8b"] {stroke-width:5}
+ .route-mini .day-map-svg circle {r:9px}
+ .route-mini .mini-label {position:static;width:100%;justify-content:center;padding:3px 0 4px;border-radius:0;font-size:10px;gap:2px}
+ .handbook .hero-inner:has(.route-mini:not([hidden])) .stats {gap:5px 10px}
+ .handbook .hero-inner:has(.route-mini:not([hidden])) .stats>span {gap:4px;white-space:nowrap}
  .handbook .hero-inner:has(.route-mini:not([hidden])) .trip-date {letter-spacing:.03em;font-size:12px}
  .handbook .hero-inner:has(.route-mini:not([hidden])) .hero-title {font-size:clamp(30px,9vw,41px)}
- .handbook .hero-inner:has(.route-mini:not([hidden])) .fx-rate {margin-top:8px}
+ .handbook .hero-inner:has(.route-mini:not([hidden])) .fx-rate {margin-top:8px;gap:3px}
+ .handbook .hero-inner:has(.route-mini:not([hidden])) .fx-rate small {flex-basis:100%}
  .handbook .estimate-day {margin-top:11px}
  .handbook .day-info .plan-entry {display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:5px}
  .handbook .day-info .plan-entry button {padding:6px 2px}
  .handbook .day-info .plan-entry:has([data-open-template]:nth-child(4)) {grid-template-columns:1fr 1fr 1fr 1.28fr}
 }
 
+@media(max-width:560px){
+ .handbook .hero-inner:has(.route-mini:not([hidden])) .hero-toolbar {margin-bottom:17px}
+}
+@media(max-width:360px){
+ .handbook .hero-inner:has(.route-mini:not([hidden])) .stats {column-gap:7px}
+ .handbook .hero-inner:has(.route-mini:not([hidden])) .stats>span {font-size:11px;gap:3px}
+ .handbook .hero-inner:has(.route-mini:not([hidden])) .stats svg {width:14px;height:14px}
+}
 .route-tabs {display:flex;align-items:center;flex-wrap:wrap;gap:5px;padding:0 14px 12px}
 .route-tabs button {border:1px solid var(--line);background:var(--surface);border-radius:9px;
  padding:7px 11px;min-height:35px;color:var(--green);font:600 13px/1.35 system-ui,sans-serif}

@@ -50,7 +50,7 @@ async function coastline(){
 const width=440,fullHeight=292;
 export function diagram(points,land=[],large=false,camera={zoom:1,x:0,y:0}){
  if(!points.length)return '';
- const height=large?fullHeight:156,mid=height/2;
+ const height=large?fullHeight:(camera.height||156),mid=height/2;
  const geo=Number.isFinite(points[0].lat);
  const [s,n]=geo?extent(points.map(p=>p.lat)):[0,0];
  const [w,e]=geo?extent(points.map(p=>p.lon)):[0,0];
@@ -204,7 +204,18 @@ export function createDayView(onJump){
  const hero=document.querySelector('.hero-inner'),trigger=document.createElement('button');
  trigger.type='button';trigger.className='route-mini';trigger.hidden=true;
  trigger.setAttribute('aria-haspopup','dialog');
+ const plot=document.createElement('span'),label=document.createElement('span');
+ plot.className='mini-plot';label.className='mini-label';
+ trigger.append(plot,label);
  hero.append(trigger);
+ let previewPoints=[],previewLand=[];
+ function drawPreview(){
+  if(!plot.clientWidth||!plot.clientHeight||!previewPoints.length)return;
+  const height=Math.max(112,Math.round(width*plot.clientHeight/plot.clientWidth));
+  plot.innerHTML=diagram(previewPoints,previewLand,false,{zoom:1,x:0,y:0,height});
+ }
+ if(typeof ResizeObserver!=='undefined')new ResizeObserver(drawPreview).observe(plot);
+ else window.addEventListener('resize',drawPreview);
  const modal=document.createElement('dialog');
  modal.className='day-overview';modal.setAttribute('aria-labelledby','route-title');
  document.body.append(modal);
@@ -220,7 +231,8 @@ export function createDayView(onJump){
   const ticket=version;
   open=null;
   if(modal.open)modal.close();
-  modal.replaceChildren();trigger.replaceChildren();trigger.hidden=true;
+  modal.replaceChildren();plot.replaceChildren();label.replaceChildren();trigger.hidden=true;
+  previewPoints=[];previewLand=[];
   if(!day)return;
   const points=routePoints(day),active=activeStops(day);
   if(!points.length)return;
@@ -229,9 +241,12 @@ export function createDayView(onJump){
   const caption=routeCaption(points),views=routeViews(points);
   const interactive=kind==='路线示意'&&points.length>1;
   let terrain=[],repaint;
+  label.innerHTML=name+expand;
+  previewPoints=points;
   const paint=land=>{
    terrain=land;
-   trigger.innerHTML=diagram(points,land)+'<span>'+name+expand+'</span>';
+   previewLand=land;
+   drawPreview();
    open=()=>{
     modal.innerHTML=`<div class="route-sheet">
      <header><h2 id="route-title">${name}</h2><button type="button" aria-label="关闭路线图" data-dismiss>×</button></header>
