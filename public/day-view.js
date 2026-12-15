@@ -91,11 +91,13 @@ export function diagram(points,land=[],large=false,camera={zoom:1,x:0,y:0}){
    used.push({tx,ty,half});names.add(p.name);break;
   }
  }
+ const target=camera.markNext&&pins.find(p=>p.next);
+ const halo=target?`<g transform="translate(${target.x} ${target.y})"><circle r="13" fill="#ffda8b" fill-opacity=".32" stroke="white" stroke-width="1.6"/><circle r="7" fill="#ffda8b" stroke="#173c54" stroke-width="2"/></g>`:'';
  const dots=pins.map((p,i)=>`<circle cx="${p.x}" cy="${p.y}" r="${i&&i<pins.length-1?4:6}" fill="${!i?'white':'#ffd385'}" stroke="#173c54" stroke-width="2"/>`).join('');
  return `<svg class="day-map-svg" viewBox="0 0 ${width} ${height}" aria-hidden="true">
   <path d="${coast}" transform="${transform}" vector-effect="non-scaling-stroke" fill="#f0faff" fill-opacity=".18" stroke="#d3eaff" stroke-width=".7" stroke-opacity=".55"/>
   ${geo?'<path d="M19 17l-5 14 5-3 5 3Z" fill="#fff"/><text x="19" y="14" font-size="10" text-anchor="middle" fill="white">N</text>':''}
-  ${segments.join('')}${dots}
+  ${segments.join('')}${dots}${halo}
   ${geo&&large?scaleBar(scale,height):''}
   <g text-anchor="middle" fill="white" stroke="#19394e" stroke-width="3" paint-order="stroke" font-size="15" font-weight="600">${labels.join('')}</g>
  </svg>`;
@@ -124,7 +126,7 @@ function mapControls(views){
 
 function wireMap(sheet,views,getLand){
  const canvas=sheet.querySelector('.route-canvas');
- const state={zoom:1,x:0,y:0},pointers=new Map();
+ const state={zoom:1,x:0,y:0,markNext:sheet.classList.contains('atlas')},pointers=new Map();
  // Stop at a neighbourhood scale even when starting with a single short leg.
  const limits=views.map(({points})=>{
   const [s,n]=extent(points.map(p=>p.lat)),[w,e]=extent(points.map(p=>p.lon));
@@ -198,6 +200,24 @@ function wireMap(sheet,views,getLand){
  }));
  paint();
  return update;
+}
+
+export function mountMap(container,day){
+ const points=routePoints(day);
+ if(!points.length)return;
+ const geo=Number.isFinite(points[0].lat),views=routeViews(points);
+ const interactive=geo&&points.length>1;
+ const pending=day.routeGroups?.some(g=>!g.selectedOptionId);
+ const info=geo?'地点为大致位置，连线仅示意方向':'坐标不足，仅显示站点顺序';
+ container.innerHTML=`${interactive?mapControls(views):'<div class="route-canvas"></div>'}
+  <strong class="route-caption">${esc(routeCaption(points))}</strong>
+  <p>${info}，未使用实时定位。${pending?'待选方案暂未计入。':''}</p>`;
+ let land=[];
+ const repaint=interactive?wireMap(container,views,()=>land):()=>{
+  container.querySelector('.route-canvas').innerHTML=diagram(points,land,true,{zoom:1,x:0,y:0,markNext:true});
+ };
+ if(!interactive)repaint();
+ if(geo)coastline().then(data=>{if(container.isConnected){land=data;repaint();}});
 }
 
 export function createDayView(onJump){

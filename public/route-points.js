@@ -46,7 +46,9 @@ export function routePoints(day){
  const add=p=>{
   const last=points.at(-1);
   if(!last||distanceKm(last,p)>(last.name===p.name&&!p.explicit&&!last.explicit?0.12:0.015))points.push(p);
+  else if(p.next)last.next=true;
  };
+ const next=stops.find(s=>(s.progress??(s.status==='done'?'completed':'upcoming'))==='upcoming');
  const parts=cityParts(day),start=parts.length>1?area(parts[0]):null;
  for(const [index,stop] of stops.entries()){
   const title=stop.title.split('→').at(-1).split(/[（(]/)[0].trim();
@@ -58,12 +60,12 @@ export function routePoints(day){
    poi||(coord?{lat:coord[0],lon:coord[1],name:shortName,city:region?.name}:region);
   if(!index&&start&&Math.hypot(start.lat-point.lat,start.lon-point.lon)>.28&&
      (stop.title.includes('→')||/退房|出发/.test(stop.title)))add(start);
-  add({...point,flight:stop.kind==='flight'||/飞行|乘机|航班/.test(stop.transport||'')});
+  add({...point,next:stop===next,flight:stop.kind==='flight'||/飞行|乘机|航班/.test(stop.transport||'')});
  }
  // Without reliable coordinates, keep the actual order instead of inventing a geography.
  if(points.length<2&&stops.length>1&&new Set(stops.map(s=>s.location||s.title)).size>1)
-  return stops.map(s=>({name:s.title.split('（')[0]}));
- return points.length?points:stops.map(s=>({name:s.title}));
+  return stops.map(s=>({name:s.title.split('（')[0],next:s===next}));
+ return points.length?points:stops.map(s=>({name:s.title,next:s===next}));
 }
 
 function distanceKm(a,b){

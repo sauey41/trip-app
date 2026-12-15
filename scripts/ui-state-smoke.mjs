@@ -98,12 +98,16 @@ try{
  await page.goto(base+'/trips/'+branchTrip.id);
  await page.getByText('分支行程交互演示',{exact:true}).waitFor();
  assert.equal(await page.getByText('小樽运河散步（Plan A）',{exact:true}).isVisible(),false);
- // A link-free stop folds from the header without leaving an empty action row.
+ // Even without a travel link, the stop has a photo drawer that folds with the card.
  const firstStop=page.locator('#stop-demo-hokkaido-start');
- assert.equal(await firstStop.locator('.card-footer').count(),0);
+ assert.equal(await firstStop.locator('.card-footer a').count(),0);
+ const pictures=firstStop.locator('[data-lens-toggle]');
+ await pictures.click();
+ assert.ok(await firstStop.locator('[data-lens-add]').isVisible());
  const disclosure=firstStop.locator('.journey-meta [data-toggle-stop]');
  await disclosure.click();
  assert.equal(await firstStop.locator('.journey-summary').isVisible(),false);
+ assert.equal(await firstStop.locator('[data-lens-add]').isVisible(),false);
  await disclosure.click();
  assert.ok(await firstStop.locator('.journey-name .journey-summary').isVisible());
  // Reorder inside one option without changing its siblings or committing on cancel.
@@ -128,6 +132,11 @@ try{
  await page.locator('.chosen-route-title').filter({hasText:'Plan B'}).waitFor();
  assert.equal(await page.getByText('小樽运河散步（Plan A）',{exact:true}).isVisible(),false);
  assert.equal(await page.getByText('札幌市区汇合（共同主线）',{exact:true}).count(),1);
+ await page.locator('[data-view="map"]').click();
+ await page.locator('.atlas .day-map-svg').waitFor();
+ assert.doesNotMatch(await page.locator('.atlas-list').innerText(),/小樽运河散步/);
+ await page.locator('.atlas-next button').click();
+ await firstStop.waitFor();
  await page.goto(base+'/admin?trip=not-shared');await page.getByText('选择我的旅行',{exact:true}).waitFor();
  assert.equal(new URL(page.url()).searchParams.get('trip'),'not-shared');
  assert.equal(await page.locator('#save').isDisabled(),true);

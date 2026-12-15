@@ -251,3 +251,43 @@ html[data-travel-theme=snow] .handbook .hero {
  .journey-list .route-option {padding:10px}
  .journey-list .route-steps .journey-card {padding:10px}
 }
+
+
+/* Photo references stay local to the card, including in a route option. */
+.lens {border-radius:12px;background:var(--soft);padding:0 13px}
+.lens-toggle {display:flex;align-items:center;gap:7px;width:100%;min-height:52px;padding:6px 0;border:0;color:var(--green);background:none;font-size:14px;font-weight:650}
+.lens-toggle svg {width:18px;height:18px}
+.lens-toggle span {display:flex;align-items:center;margin-left:auto;padding-left:9px}
+.lens-toggle img {width:30px;height:30px;object-fit:cover;border:2px solid var(--surface);border-radius:8px;margin-left:-9px}
+.lens-toggle small {color:var(--green);font-size:12px;font-weight:500}
+[data-lens-toggle]::after {content:'';width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:-3px 3px 0 2px}
+[data-lens-toggle][aria-expanded=true]::after {transform:rotate(225deg);margin-top:3px}
+.lens-toggle[aria-expanded=true] img {visibility:hidden}
+.lens-content {flex-basis:100%;min-width:0;padding-bottom:12px}
+.lens-content h4,.lens-content p {font:500 13px/1.5 system-ui,sans-serif;color:var(--muted);margin:0 0 8px}
+.lens-content section+section {margin-top:14px}
+.lens-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(42%,136px),1fr));gap:7px}
+.lens-grid button {display:block;border:none;background:var(--line);padding:0;aspect-ratio:1.15;min-width:0;border-radius:9px;overflow:hidden;cursor:zoom-in}
+.lens-grid img {width:100%;height:100%;object-fit:cover;display:block}
+.lens-grid button:hover img {transform:scale(1.04)}
+.lens-upload {display:flex;gap:10px;align-items:center;font-size:12px;line-height:1.5;color:var(--muted)}
+.lens-content section+.lens-upload {margin-top:12px}
+.lens-upload button,.lens-viewer button {background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--green);font-size:13px;flex:none}
+.lens-viewer {width:min(860px,96vw);max-width:96vw;max-height:94dvh;padding:14px;border:none;border-radius:16px;background:var(--surface);color:var(--ink)}
+.lens-viewer::backdrop {background:#0b1526da}
+.lens-viewer header,.lens-viewer footer {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.lens-viewer strong {font-size:16px;overflow-wrap:anywhere}
+.lens-viewer img {width:100%;max-height:64vh;max-height:64dvh;object-fit:contain;display:block;margin:12px auto;border-radius:7px}
+.lens-viewer p {font-size:14px;line-height:1.65;margin:8px 0 14px}
+.lens-viewer footer {font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.lens-viewer footer a {color:var(--green);text-decoration:none}
+.lens-viewer footer button {font:24px/1 system-ui;width:44px;height:42px}
+.lens-viewer button:disabled {opacity:.4}
+@media(max-width:420px){
+ .lens-toggle {font-size:13px;gap:5px}
+ .lens-toggle img {width:26px;height:26px}
+ .card-footer {gap:0 12px}
+ .card-action[data-lens-toggle]::after {display:none}
+}
+
+.lens-grid img[src$="/lenssouth.jpg"] {object-position:50% 10%}
