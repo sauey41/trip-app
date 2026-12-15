@@ -19,20 +19,30 @@ export function recommendations(stop){
 }
 
 const camera='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h4l2-3h4l2 3h4q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V9q0-2 2-2Z"/><circle cx="12" cy="13" r="4"/></svg>';
-function group(title,items){
- if(!items.length)return '';
- return `<section><h4>${esc(title)}</h4><div class="lens-grid">${items.map(item=>
-  `<button type="button" data-lens-picture data-tip="${esc(item.tip)}" data-credit="${esc(item.credit)}" aria-label="查看${esc(item.name)}大图"><img loading="lazy" src="${esc(item.src)}" alt="${esc(item.name)}"></button>`).join('')}</div></section>`;
-}
-export function photoStrip(stop,editable){
+const previewLimit=4;
+function album(stop){
  const nearby=recommendations(stop);
  const own=(stop.photos||[]).map(p=>({name:p.caption||'行程图片',src:'/api/photos/'+encodeURIComponent(p.id)}));
- const items=[...own,...nearby.items],count=items.length;
+ const title=[own.length?'同行分享':'',nearby.label].filter(Boolean).join(' · ');
+ return {title,items:[...own,...nearby.items]};
+}
+function preview(title,items,id){
+ if(!items.length)return '';
+ const more=items.length-previewLimit;
+ const tiles=items.slice(0,previewLimit).map((item,i)=>{
+  const extra=i===previewLimit-1&&more>0;
+  const label=extra?`查看第 ${i+1} 张及其余 ${more} 张照片`:'查看'+item.name+'大图';
+  return `<button type="button" data-lens-picture="${i}" aria-label="${esc(label)}"><img loading="lazy" src="${esc(item.src)}" alt="${esc(item.name)}">${extra?`<span class="lens-more" aria-hidden="true">+${more}</span>`:''}</button>`;
+ });
+ return `<section><h4>${esc(title)}</h4><div class="lens-grid" data-lens-stop="${id}">${tiles.join('')}</div></section>`;
+}
+export function photoStrip(stop,editable){
+ const {title,items}=album(stop),count=items.length;
  const stack=items.slice(0,3).map(p=>`<img src="${esc(p.src)}" alt="" loading="lazy">`).join('');
  const id=esc(stop.id);
  const toggle=`<button type="button" class="${count?'lens-toggle':'card-action'}" data-lens-toggle aria-expanded="false" aria-controls="lens-${id}">${camera}图片参考${count?`<span aria-hidden="true">${stack}</span><small>${count} 张</small>`:''}</button>`;
  const panel=`<div class="lens-content" id="lens-${id}" hidden>
-   ${group('同行分享',own)}${group(nearby.label,nearby.items)}
+   ${preview(title,items,id)}
    ${!count&&!editable?'<p>暂无参考图，同行编辑者可以在这里添加照片。</p>':''}
    ${editable?`<div class="lens-upload"><button type="button" data-lens-add>＋ 上传照片</button>
     <input type="file" hidden multiple accept="image/jpeg,image/png" data-lens-input="${id}">
@@ -54,13 +64,14 @@ export function wirePhotos(content,getContext,onSaved){
  const photo=viewer.querySelector('img'),credit=viewer.querySelector('a');
  function show(i){
   index=(i+pictures.length)%pictures.length;
-  const button=pictures[index],original=button.querySelector('img');
-  photo.src=original.src;photo.alt=original.alt;
-  viewer.querySelector('strong').textContent=original.alt;
-  viewer.querySelector('p').textContent=button.dataset.tip;
+  const item=pictures[index];
+  photo.src=item.src;photo.alt=item.name;
+  viewer.querySelector('strong').textContent=item.name;
+  viewer.querySelector('p').textContent=item.tip||'';
   viewer.querySelector('span').textContent=(index+1)+' / '+pictures.length;
-  credit.hidden=!button.dataset.credit;
-  credit.href=button.dataset.credit;
+  credit.hidden=!item.credit;
+  if(item.credit)credit.href=item.credit;
+  else credit.removeAttribute('href');
   for(const btn of viewer.querySelectorAll('footer button'))btn.disabled=pictures.length===1;
  }
  viewer.addEventListener('click',e=>{
@@ -87,8 +98,13 @@ export function wirePhotos(content,getContext,onSaved){
   }
   const button=e.target.closest('[data-lens-picture]');
   if(button){
-   pictures=[...button.closest('.lens-content').querySelectorAll('[data-lens-picture]')];
-   show(pictures.indexOf(button));viewer.showModal();
+   const {trip,dayIndex}=getContext();
+   const id=button.closest('[data-lens-stop]').dataset.lensStop;
+   const stop=trip.days[dayIndex]?.stops.find(s=>s.id===id);
+   if(!stop)return;
+   pictures=album(stop).items;
+   if(!pictures.length)return;
+   show(Number(button.dataset.lensPicture));viewer.showModal();
   }
   e.target.closest('[data-lens-add]')?.nextElementSibling.click();
  });

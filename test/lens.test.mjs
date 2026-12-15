@@ -36,6 +36,22 @@ test('an uploaded reference stays on its stop, with a drawer even when no exampl
  assert.doesNotMatch(action,/abc.jpg/);
 });
 
+test('one four-tile preview budget covers both uploads and nearby suggestions',()=>{
+ for(const [uploads,nearby] of [[1,0],[4,0],[5,0],[8,0],[0,4],[2,4],[4,4],[20,4]]){
+  const photos=Array.from({length:uploads},(_,i)=>({id:i+'.jpg'}));
+  const stop={id:'test',title:nearby?'旭川站':'A',photos};
+  const count=uploads+nearby;
+  const {gallery}=photoStrip(stop,true);
+  assert.equal(gallery.match(/data-lens-picture=/g)?.length,Math.min(count,4));
+  assert.ok(gallery.includes('<small>'+count+' 张</small>'));
+  if(count>4)assert.ok(gallery.includes('>+'+(count-4)+'</span>'));
+  else assert.doesNotMatch(gallery,/lens-more/);
+  if(uploads>4)assert.doesNotMatch(gallery,/photos\/4\.jpg/);
+  if(uploads>=4)assert.doesNotMatch(gallery,/lenssnow\.jpg/);
+  assert.equal(stop.photos.length,uploads);
+ }
+});
+
 test('highlight the first upcoming stop even if two points merge, skip missed and completed stops',()=>{
  const day={stops:[{title:'札幌',status:'done'},{title:'小樽',progress:'incomplete'},{title:'小樽'},{title:'旭川'}]};
  assert.deepEqual(routePoints(day).filter(p=>p.next).map(p=>p.name),['小樽']);
