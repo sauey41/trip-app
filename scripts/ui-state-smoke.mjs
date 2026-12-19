@@ -157,7 +157,19 @@ try{
  // A second account in the same browser must not inherit AI write consent.
  const member=await request.post(base+'/api/register',{data:{username:'member',password,confirmPassword:password}}).then(r=>r.json());
  await request.patch(base+'/api/users/'+member.user.id,{headers,data:{action:'approve'}});
- await request.put(base+'/api/trips/'+a.id+'/shares/'+member.user.id,{headers,data:{permission:'edit'}});
+ await page.goto(base+'/trips/'+a.id);
+ await page.locator('#share-trip-button').click();
+ await page.locator('#share-member').waitFor();
+ assert.equal(await page.locator('#share-member').inputValue(),'');
+ assert.equal(await page.locator('[data-share-grant]').isDisabled(),true);
+ assert.equal(await page.locator('#share-level').inputValue(),'view');
+ await page.locator('#share-member').selectOption(member.user.id);
+ await page.locator('#share-level').selectOption('edit');
+ await page.locator('[data-share-grant]').click();
+ await page.locator('[data-share-remove]').waitFor();
+ await page.locator('[data-share-template]').click();
+ await page.locator('[data-template=publish]').waitFor();
+ assert.equal(await page.locator('[data-template=revoke]').count(),0);
  await request.post(base+'/api/login',{data:{username:'member',password}});
  await page.goto(base+'/trips/'+a.id);await chat();await ready();
  assert.equal(await page.locator('#chat-allow-edits').isChecked(),false);
@@ -186,6 +198,26 @@ try{
  await page.goto(base+'/register');
  await page.locator('[name="displayName"]').waitFor();
  assert.equal(await page.locator('[name="username"]').getAttribute('autocomplete'),'username');
+ await page.locator('[data-show-password]').check();
+ assert.equal(await page.locator('[name=confirmPassword]').getAttribute('type'),'text');
+ await page.locator('[data-mode=login]').click();
+ assert.equal(await page.locator('[name=password]').getAttribute('type'),'password');
+ await request.post(base+'/api/login',{data:{username:'member',password}});
+ await page.goto(base+'/');
+ await page.locator('[data-new-trip]').click();
+ const starter=page.locator('dialog[aria-labelledby=new-trip-title]');
+ await starter.locator('[name=city]').fill('函馆');
+ await starter.locator('[name=date]').fill('2027-01-30');
+ await starter.locator('[name=endDate]').fill('2027-02-02');
+ assert.match(await starter.locator('.starter-summary').textContent(),/4 天/);
+ await starter.locator('button[type=submit]').click();
+ await page.locator('#planner-place-form [name=title]').fill('函馆山');
+ await page.locator('[data-plan-action=save]').click();
+ await page.locator('.journey-card').waitFor();
+ await page.reload();
+ await page.locator('.journey-card').waitFor();
+ assert.equal(await page.locator('.day').count(),4);
+ assert.match(await page.locator('.journey-card').textContent(),/函馆山/);
  assert.deepEqual(errors,[]);
  console.log('UI verified: delayed history/replies/voice/trip loads, per-trip drafts, microphone cleanup, consent isolation, explicit admin access, logout and mobile layout.');
 }finally{

@@ -121,3 +121,46 @@
  color:white;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .handbook .insert-before {box-shadow:0 -4px 0 var(--green)}
 .handbook .insert-after {box-shadow:0 4px 0 var(--green)}
+
+.starter-summary {color:var(--green);padding:10px 12px;border-radius:9px;background:var(--soft)}
+.starter-summary:empty {display:none}
+.handbook.no-trip .hero .fx-rate,.handbook.no-trip .hero .stats,.handbook.no-trip .hero .trip-date,.handbook.no-trip .bottom-nav,.handbook.no-trip .days,
+.handbook.no-trip .hero .public-trip-picker:has(select:disabled) {display:none}
+.handbook.no-trip .hero .hero-title {font-size:clamp(28px,6vw,48px);margin-block:36px 12px}
+.handbook.no-trip #content {margin:24px auto;max-width:640px}
+.welcome,.welcome-day {background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:clamp(18px,4vw,30px)}
+.welcome h2,.welcome-day h3,.welcome-invite h3 {font:650 20px/1.4 system-ui,sans-serif;margin:0}
+.welcome p,.welcome-day p {font-size:14px;line-height:1.75;color:var(--muted);margin:7px 0 15px}
+.welcome button,.welcome-day button {border:1px solid var(--green);border-radius:10px;padding:11px 20px;font:600 15px/1.4 system-ui,sans-serif}
+.welcome button:not(.planner-primary){background:transparent;color:var(--green);margin-top:18px}
+.welcome-invite {border-top:1px solid var(--line);margin-top:24px;padding-top:20px}
+.welcome-invite h3 {font-size:16px}
+.welcome-invite span {display:inline-block;max-width:100%;overflow-wrap:anywhere;padding:7px 12px;border-radius:8px;color:var(--green);background:var(--soft);font-size:14px;user-select:all}
+@media(max-width:520px){
+ .welcome button,.welcome-day button {width:100%}
+ .planner-form input[type=date] {min-width:0;max-width:100%;font-size:14px}
+}
+
+.share-dialog-head h2,.share-dialog p {overflow-wrap:anywhere}
+.share-dialog .share-grant-row {margin:8px 0}
+.share-dialog .share-link-row {margin-bottom:5px}
+.share-dialog .share-hint,.share-dialog .share-feedback {margin:6px 0;font-size:13px;line-height:1.6}
+.share-dialog .share-alternative {margin-top:18px;padding:14px;background:var(--soft);border-radius:12px}
+.share-dialog .share-alternative h3 {margin:0}
+.share-dialog .share-alternative p {font-size:13px;line-height:1.6;color:var(--muted);margin:6px 0 12px}
+@media(max-width:520px){.share-dialog {padding:17px}.share-dialog .share-dialog-head h2 {font-size:21px}}
+
+.planner-more {min-width:0;border:1px solid var(--line);border-radius:9px;padding:10px 12px}
+.planner-more summary {font-size:14px;font-weight:550;line-height:1.5;color:var(--green);cursor:pointer}
+.planner-more .planner-form {grid-template-columns:minmax(0,1fr)}
+.planner-more .planner-map-tools {flex-wrap:wrap}
+.planner-more button {justify-self:start}
+.planner-form {grid-template-columns:repeat(2,minmax(0,1fr))}
+.planner-form h3 {margin:0;font:600 18px/1.4 system-ui,sans-serif}
+.planner-dialog .planner-form-buttons {margin-top:3px}
+.planner-dialog footer:has([role=status]:empty):not(:has(button)) {display:none}
+
+.no-trip .footer-brand img {width:104px}
+.no-trip .footer-brand {margin-bottom:0;padding:6px}
+.no-trip .note {margin-top:24px}
+.no-trip .note>br {display:none}
