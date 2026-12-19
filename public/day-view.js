@@ -211,7 +211,7 @@ export function mountMap(container,day){
  const info=geo?'地点为大致位置，连线仅示意方向':'坐标不足，仅显示站点顺序';
  container.innerHTML=`${interactive?mapControls(views):'<div class="route-canvas"></div>'}
   <strong class="route-caption">${esc(routeCaption(points))}</strong>
-  <p>${info}，未使用实时定位。${pending?'待选方案暂未计入。':''}</p>`;
+  <p>${info}。${pending?'待选方案暂未计入。':''}</p>`;
  let land=[];
  const repaint=interactive?wireMap(container,views,()=>land):()=>{
   container.querySelector('.route-canvas').innerHTML=diagram(points,land,true,{zoom:1,x:0,y:0,markNext:true});

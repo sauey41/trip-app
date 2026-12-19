@@ -11,7 +11,8 @@ import {activeStops,timelineItems} from './branches.js';
 import {branchCard} from './branch-view.js';
 import {legRow,estimatedPairs} from './journey.js';
 import {createPlanner,createTripStarter,placeThumb,navigationUrl,restoreThumbnail} from './planner.js';
-import {mountMap,createDayView,showWeather,estimateButton} from './day-view.js';
+import {mountAtlas} from './live-map.js';
+import {createDayView,showWeather,estimateButton} from './day-view.js';
 import {photoStrip,wirePhotos} from './lens.js';
 import {wireSort} from './sort.js';
 import {createTemplateShare} from './template-copy.js';
@@ -120,7 +121,7 @@ function previousToBranch(day,group){
 }
 function dailyMap(day){
  const stops=activeStops(day);
- if(!stops.length)return empty(day?.stops.length?'请先在行程页选择出行方案。':'这一天还没有地点。');
+ if(!day)return empty('旅行还没有安排。');
  const state=s=>s.progress??(s.status==='done'?'completed':'upcoming');
  const next=stops.find(s=>state(s)==='upcoming');
  const done=stops.filter(s=>state(s)==='completed').length;
@@ -130,13 +131,13 @@ function dailyMap(day){
   return (i?legRow(stops[i-1],s,{editable:canEdit()}):'')+`<div class="atlas-place${s===next?' atlas-next':''}">
    <button type="button" data-atlas-jump="${esc(s.id)}">
     <b>${i+1}</b>${placeThumb(s,staticMapKey,{city:day.city})}
-    <span><small>${esc(s.time)||'待定'} · ${esc(status)}</small>${esc(s.title)}</span>
-   </button>${href?stopLink(href,'导航','navigate'):''}</div>`;
+    <span><small>${esc(s.time)||'待定'} · ${esc(status)}</small>${esc(s.title)}<small data-distance></small></span>
+   </button><div class="atlas-links"><button type="button" hidden data-map-pin aria-label="在地图查看第${i+1}站">看位置</button>${href?stopLink(href,'导航','navigate'):''}</div></div>`;
  });
  return `<div class="atlas-layout"><div class="atlas-side">
   <div class="atlas-title"><h2>${esc(day.city||'当日路线')}</h2><small>已完成 ${done} / ${stops.length} 站</small></div>
-  <section class="atlas" aria-label="当日路线示意"></section>
-  ${next?`<button type="button" class="atlas-focus" data-next-stop><b>下一站</b><span>${esc(next.title)}</span>↓</button>`:
+  <section class="atlas atlas-host" aria-label="当日路线与我的位置"></section>
+  ${!stops.length?empty(day.stops.length?'请先在行程页选择出行方案。':'这一天还没有地点。'):next?`<div class="atlas-destination"><button type="button" class="atlas-focus" data-next-stop><b>下一站</b><span>${esc(next.title)}<small data-next-distance></small></span>↓</button>${stopLink(navigationUrl(next),'导航','navigate')}</div>`:
     `<p class="atlas-finish">${done===stops.length?'当天行程已完成':'已记录全部站点，'+(stops.length-done)+' 站未完成'}</p>`}
  </div><section class="atlas-list" aria-label="每日站点">${entries.join('')}</section></div>`;
 }
@@ -151,7 +152,9 @@ const overview=createDayView(id=>{
  if(view!=='itinerary'){view='itinerary';render();}
  document.getElementById('stop-'+id)?.scrollIntoView({block:'center'});
 });
-function render(){if(view!=='chat')chat.hide();const d=trip.days[selected];renderStats();overview.render(view==='itinerary'?d:null,selected);document.querySelector('.days').hidden=!['itinerary','map'].includes(view);
+let releaseMap;
+function disposeMap(){releaseMap?.();releaseMap=null;}
+function render(){disposeMap();if(view!=='chat')chat.hide();const d=trip.days[selected];renderStats();overview.render(view==='itinerary'?d:null,selected);document.querySelector('.days').hidden=!['itinerary','map'].includes(view);
  document.querySelector('.days').innerHTML=trip.days.map((d,i)=>`<button class="day ${i===selected?'active':''}" data-day="${i}" aria-pressed="${i===selected}"><strong>${d.demo?'演示日':d.date?dateLabel(d.date):'第 '+(i+1)+' 天'}</strong><span>${esc(d.city.split('→').at(-1).split('（')[0].trim())}</span></button>`).join('');
  document.querySelector('.bottom-nav').innerHTML=tabs.filter(([id])=>id!=='chat'||canEdit()).map(([id,img,label])=>`<button data-view="${id}" ${id===view?'aria-current="page"':''}>${icon(img)}<span>${label}</span></button>`).join('');
  if(view==='itinerary'){if(!d){content.innerHTML=planningEntry()+empty('旅行还没有安排。');return;}const weekday=d.date?new Date(d.date+'T12:00:00').toLocaleDateString('zh-CN',{weekday:'long'}):'日期待定';
@@ -167,7 +170,7 @@ function render(){if(view!=='chat')chat.hide();const d=trip.days[selected];rende
  if(view==='map'){
   content.innerHTML=dailyMap(d);
   const atlas=content.querySelector('.atlas');
-  if(atlas)mountMap(atlas,d);
+  if(atlas)releaseMap=mountAtlas(atlas,d);
  }
  if(view==='bookings'){const records=filteredRecords('bookings'),active=records.filter(b=>!b.used),used=records.filter(b=>b.used);content.innerHTML=heading('预订','餐厅、参观与服务')+`<p class="intro">只展示你有权查看的资料；个人资料不会随行程自动分享。已使用的记录可展开查看。</p>`+recordFilters()+(active.length?`<div class="reservation-grid">${active.map(reservationCard).join('')}</div>`:used.length?'<p class="muted">当前预订均已使用。</p>':empty('还没有预订记录。'))+(used.length?`<details class="used-bookings"><summary>已核销 / 已使用 · ${used.length} 项 <span>点击展开</span></summary><div class="reservation-grid">${used.map(reservationCard).join('')}</div></details>`:'');}
  if(view==='tickets')content.innerHTML=heading('票券','出行与入场凭证')+`<p class="intro">只展示你自己的资料和同行者授权给你的机票、酒店等凭证。</p>`+recordFilters()+(filteredRecords('tickets').length?`<div class="reservation-grid">${filteredRecords('tickets').map(ticketCard).join('')}</div>`:empty('还没有票券或确认单。'));
@@ -267,9 +270,9 @@ wirePhotos(content,editorContext,(ctx,result,stopId)=>{
  const toggle=document.getElementById('stop-'+stopId)?.querySelector('[data-lens-toggle]');
  if(toggle){toggle.click();toggle.focus({preventScroll:true});toggle.scrollIntoView({block:'center'});}
 });
-async function loadTrip(id,historyMode='replace'){document.body.classList.remove('no-trip');overview.render(null);const request=++tripRequest;chat.hide();sharing.close();document.querySelector('#share-trip-button').hidden=true;document.querySelector('.hero-edit-button').hidden=true;document.querySelector('[data-manage-trip]').hidden=true;document.querySelector('.bottom-nav').textContent='';document.querySelector('.days').textContent='';content.innerHTML='<div class="empty-state" role="status">正在打开旅行…</div>';try{const [result,members]=await Promise.all([api('/api/trips/'+id),api('/api/trips/'+id+'/participants')]);if(request!==tripRequest)return;participants=members.participants;recordFilter='all';trip=result.trip;revision=result.revision;applyTripTheme(trip);tripId=id;permission=result.permission;const now=new Date(),today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-'),todayIndex=trip.days.findIndex(day=>day.date===today);selected=todayIndex>=0?todayIndex:0;collapsedStops=new Set(trip.days.flatMap(day=>day.stops).filter(stop=>['completed','incomplete'].includes(stop.progress)).map(stop=>stop.id));if(!canEdit()&&view==='chat')view='itinerary';document.querySelector('#share-trip-button').hidden=permission!=='owner';if(permission==='owner')void sharing.check(id);document.querySelector('.hero-edit-button').hidden=false;document.querySelector('.hero-edit-button').textContent=canEdit()?'编辑旅行':'我的旅行';document.querySelector('.hero-edit-button').href=canEdit()?'/admin?trip='+encodeURIComponent(id):'/admin';document.querySelector('[data-manage-trip]').hidden=!canEdit();document.querySelector('[data-manage-trip]').href='/admin?trip='+encodeURIComponent(id);document.title=trip.title+' · 旅行手册';document.querySelector('.hero-title').innerHTML=destination();document.querySelector('.trip-date').textContent=tripDate(trip.startDate,trip.endDate);document.querySelector('#trip-notice').textContent=trip.notice;document.querySelector('#public-trip-selector').value=id;history[historyMode+'State'](null,'',tripPath(id));try{localStorage.setItem('trip-last:'+session.userId,id);}catch{}render();}catch(error){if(request===tripRequest)unavailable(error.status===404||error.status===403?'无法查看旅行':'暂时无法打开旅行');}}
+async function loadTrip(id,historyMode='replace'){disposeMap();document.body.classList.remove('no-trip');overview.render(null);const request=++tripRequest;chat.hide();sharing.close();document.querySelector('#share-trip-button').hidden=true;document.querySelector('.hero-edit-button').hidden=true;document.querySelector('[data-manage-trip]').hidden=true;document.querySelector('.bottom-nav').textContent='';document.querySelector('.days').textContent='';content.innerHTML='<div class="empty-state" role="status">正在打开旅行…</div>';try{const [result,members]=await Promise.all([api('/api/trips/'+id),api('/api/trips/'+id+'/participants')]);if(request!==tripRequest)return;participants=members.participants;recordFilter='all';trip=result.trip;revision=result.revision;applyTripTheme(trip);tripId=id;permission=result.permission;const now=new Date(),today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-'),todayIndex=trip.days.findIndex(day=>day.date===today);selected=todayIndex>=0?todayIndex:0;collapsedStops=new Set(trip.days.flatMap(day=>day.stops).filter(stop=>['completed','incomplete'].includes(stop.progress)).map(stop=>stop.id));if(!canEdit()&&view==='chat')view='itinerary';document.querySelector('#share-trip-button').hidden=permission!=='owner';if(permission==='owner')void sharing.check(id);document.querySelector('.hero-edit-button').hidden=false;document.querySelector('.hero-edit-button').textContent=canEdit()?'编辑旅行':'我的旅行';document.querySelector('.hero-edit-button').href=canEdit()?'/admin?trip='+encodeURIComponent(id):'/admin';document.querySelector('[data-manage-trip]').hidden=!canEdit();document.querySelector('[data-manage-trip]').href='/admin?trip='+encodeURIComponent(id);document.title=trip.title+' · 旅行手册';document.querySelector('.hero-title').innerHTML=destination();document.querySelector('.trip-date').textContent=tripDate(trip.startDate,trip.endDate);document.querySelector('#trip-notice').textContent=trip.notice;document.querySelector('#public-trip-selector').value=id;history[historyMode+'State'](null,'',tripPath(id));try{localStorage.setItem('trip-last:'+session.userId,id);}catch{}render();}catch(error){if(request===tripRequest)unavailable(error.status===404||error.status===403?'无法查看旅行':'暂时无法打开旅行');}}
 function unavailable(message){
- overview.render(null);tripRequest++;chat.hide();sharing.close();trip=null;tripId=null;permission='view';
+ disposeMap();overview.render(null);tripRequest++;chat.hide();sharing.close();trip=null;tripId=null;permission='view';
  applyTripTheme();document.title='我的旅行 · 贝克旅行';document.body.classList.add('no-trip');
  const picker=document.querySelector('#public-trip-selector');
  picker.selectedIndex=-1;picker.disabled=!picker.options.length;

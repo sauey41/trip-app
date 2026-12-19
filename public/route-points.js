@@ -1,4 +1,5 @@
 import {coords} from './journey.js';
+import {placeFromLink} from './place-links.js';
 import {activeStops} from './branches.js';
 
 // Approximate area centres for the overview only. Never use these for directions or timing.
@@ -41,6 +42,20 @@ export function weatherCity(day){
  // Never send free-form stop titles, addresses or booking data for geocoding.
  return /^[\p{L} .'-]{2,32}$/u.test(city)&&!/待定|旅[行馆]|酒店|机场|自由活动|未定|路|街|号|附近|住所/.test(city)?{name:city}:null;
 }
+// Don't treat a city centre or a map's viewport (@lat,lon) as a destination.
+export function stationPoint(stop){
+ const value=(stop.location||'').split(/[｜|]/)[0].trim();
+ const pair=/^(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)$/;
+ const exact=pair.exec(value)||/!3d(-?[\d.]+)!4d(-?[\d.]+)/.exec(stop.mapLink||'')||
+  (stop.mapLink&&pair.exec(placeFromLink(stop.mapLink)?.location||''));
+ const region=area(value)||area(stop.title.split('→').at(-1));
+ if(exact&&Math.abs(+exact[1])<=90&&Math.abs(+exact[2])<=180)
+  return {lat:+exact[1],lon:+exact[2],city:region?.name,precision:'pin'};
+ const poi=landmark(stop),known=coords(stop);
+ if(poi)return {...poi,precision:'landmark'};
+ if(known)return {lat:known[0],lon:known[1],city:region?.name,precision:'landmark'};
+ return region?{...region,precision:'area'}:null;
+}
 export function routePoints(day){
  const stops=activeStops(day),points=[];
  const add=p=>{
@@ -52,12 +67,10 @@ export function routePoints(day){
  const parts=cityParts(day),start=parts.length>1?area(parts[0]):null;
  for(const [index,stop] of stops.entries()){
   const title=stop.title.split('→').at(-1).split(/[（(]/)[0].trim();
-  const coord=coords(stop),region=area(stop.location||'')||area(title),poi=landmark(stop);
-  const explicit=/^-?\d+\.?\d*,\s*-?\d+\.?\d*$/.test(stop.location?.trim())||/!3d-?[\d.]+!4d/.test(stop.mapLink);
-  if(!coord&&!region&&!poi)continue;
-  const shortName=region&&/空港|机场|国际机场|美瑛駅|成田/.test(stop.location)?region.name:title;
-  const point=explicit&&coord?{lat:coord[0],lon:coord[1],name:title,city:region?.name,explicit:true}:
-   poi||(coord?{lat:coord[0],lon:coord[1],name:shortName,city:region?.name}:region);
+  const ref=stationPoint(stop);
+  if(!ref)continue;
+  const name=ref.name||(ref.precision==='landmark'&&ref.city&&/空港|机场|美瑛駅|成田/.test(stop.location)?ref.city:title);
+  const point={...ref,name,explicit:ref.precision==='pin'};
   if(!index&&start&&Math.hypot(start.lat-point.lat,start.lon-point.lon)>.28&&
      (stop.title.includes('→')||/退房|出发/.test(stop.title)))add(start);
   add({...point,next:stop===next,flight:stop.kind==='flight'||/飞行|乘机|航班/.test(stop.transport||'')});
