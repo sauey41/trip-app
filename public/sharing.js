@@ -1,3 +1,4 @@
+import {invitationPanel,wireInvites} from './invites.js';
 import {api,esc,tripPath,accountLabel} from './shared.js';
 
 export function createSharingUI({getTripId,getTripTitle,getCsrf,openTemplate}){
@@ -11,20 +12,26 @@ export function createSharingUI({getTripId,getTripTitle,getCsrf,openTemplate}){
  const feedback=text=>{const node=dialog.querySelector('.share-feedback');if(node)node.textContent=text;};
  const levels=permission=>`<option value="view">仅查看</option><option value="edit" ${permission==='edit'?'selected':''}>可修改</option>`;
  const close='<button type="button" data-share-close aria-label="关闭分享窗口">×</button>';
+ function badge(state){
+  const count=state.links.reduce((sum,l)=>sum+l.pending.length,0);
+  button.textContent=count?'分享旅行 · '+count:'分享旅行';
+  button.title=count?count+' 位同行者等待确认':'邀请和管理同行人';
+ }
  function render(state){
+  badge(state);
   const assigned=new Set(state.shares.map(s=>s.userId));
   const available=state.eligible.filter(u=>!assigned.has(u.id));
   dialog.innerHTML=`<div class="share-dialog-head"><div><small>同行共享</small><h2>${esc(getTripTitle())}</h2></div>${close}</div>
    <p>同行者会看到同一份行程和图片参考。预订、票券及其附件按各自的可见范围展示。</p>
-   <h3>邀请同行者</h3>
-   ${available.length?`<div class="share-grant-row"><label>成员<select id="share-member">
+   ${invitationPanel(state,assigned)}
+   <h3>直接授权给已有账号</h3>
+   <div class="share-grant-row"><label>成员<select id="share-member">
     <option value="">请选择同行者</option>
     ${available.map(u=>`<option value="${esc(u.id)}">${esc(accountLabel(u))}</option>`).join('')}</select></label>
     <label>权限<select id="share-level">${levels('view')}</select></label>
     <button type="button" data-share-grant disabled>确认分享</button></div>
-    <p class="share-hint" data-access-note aria-live="polite">仅查看可以阅读行程，不能更改内容。</p>`:
-    '<p class="share-hint">暂无可邀请的成员。新朋友需先注册并由管理员批准。</p>'}
-   <div class="share-link-row"><label>行程链接<input id="share-link" type="text" readonly value="${esc(shareUrl())}"></label>
+    <p class="share-hint" data-access-note aria-live="polite">仅查看可以阅读行程，不能更改内容。</p>
+   <div class="share-link-row"><label>已授权成员专用链接<input id="share-link" type="text" readonly value="${esc(shareUrl())}"></label>
     <button type="button" data-share-copy>复制链接</button></div>
    <p class="share-feedback" role="status">请先授权再发送链接，收到链接的人仍需登录。</p>
    <h3>已分享成员 · ${state.shares.length}</h3>
@@ -37,9 +44,22 @@ export function createSharingUI({getTripId,getTripTitle,getCsrf,openTemplate}){
     <button type="button" data-share-template>预览攻略模板</button></section>`;
  }
  async function refresh(ticket){
-  const state=await api('/api/trips/'+getTripId()+'/shares');
-  if(ticket===version&&dialog.open)render(state);
+  const path='/api/trips/'+getTripId();
+  const [state,extra]=await Promise.all([api(path+'/shares'),api(path+'/invites')]);
+  if(ticket===version&&dialog.open)render({...state,...extra});
  }
+ wireInvites(dialog,{getTripId,getCsrf,refresh:()=>refresh(version),selectPerson(person){
+  const select=dialog.querySelector('#share-member');
+  if(dialog.querySelector('[data-share-select="'+person.id+'"]')){
+   dialog.querySelector('.invite-status').textContent='该成员已经加入，请在下方管理权限。';return;
+  }
+  if(![...select.options].some(o=>o.value===person.id))select.add(new Option(accountLabel(person),person.id));
+  select.value=person.id;select.dispatchEvent(new Event('change',{bubbles:true}));
+  const level=dialog.querySelector('#share-level');
+  level.value='view';level.dispatchEvent(new Event('change',{bubbles:true}));
+  dialog.querySelector('.invite-status').textContent='已选中 '+select.selectedOptions[0].textContent+'，请确认权限。';
+  select.closest('.share-grant-row').scrollIntoView({block:'center'});
+ }});
  button.addEventListener('click',async()=>{
   const ticket=++version;busy=false;
   dialog.innerHTML='<p class="share-loading">正在读取分享设置…</p>';dialog.showModal();
@@ -81,5 +101,11 @@ export function createSharingUI({getTripId,getTripTitle,getCsrf,openTemplate}){
   }catch(error){if(ticket===version)feedback(error.message);}
   finally{if(ticket===version){busy=false;target.disabled=grant&&!dialog.querySelector('#share-member')?.value;}}
  });
- return {close:()=>{version++;if(dialog.open)dialog.close();}};
+ return {
+  async check(id){
+   const ticket=version;
+   try{const state=await api('/api/trips/'+id+'/invites');if(version===ticket&&id===getTripId())badge(state);}catch{}
+  },
+  close(){version++;button.textContent='分享旅行';if(dialog.open)dialog.close();}
+ };
 }

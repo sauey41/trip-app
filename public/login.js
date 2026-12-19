@@ -3,6 +3,9 @@ import {applyTripTheme} from './theme.js';
 applyTripTheme();
 const form=document.querySelector('#login'),error=document.querySelector('#error'),intro=document.querySelector('#login-intro'),heading=document.querySelector('.login-card h1');
 const next=safeLoginNext(new URLSearchParams(location.search).get('next')||'/');
+const returnHash=(next==='/join'&&/^#[a-f0-9]{64}$/.test(location.hash))||(next.startsWith('/trips/')&&location.hash==='#share')?location.hash:'';
+const back=role=>role!=='owner'&&next==='/admin'?'/':next+returnHash;
+const nextSuffix=next==='/'?'':'?next='+encodeURIComponent(next)+returnHash;
 let ready=false,submitting=false;
 const footnote=document.querySelector('.login-card>small');
 const viaTrip=next.startsWith('/trips/'),viaTemplate=next.startsWith('/templates/');
@@ -23,7 +26,7 @@ function draw(){
   confirm='<label>再次输入密码<input name="confirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="512" required></label>';
  }else{
   title='下一站，<br><em>我们一起。</em>';
-  description=viaTrip?'请使用同行者授权的账号登录，登录后将打开共享行程。':viaTemplate?'登录后将返回攻略模板，你可以保存一份自己的行程。':'登录后查看行程，和同行者一起安排每一天。';button='登录';
+  description=returnHash==='#share'?'登录旅行创建者账号后，将打开分享设置。':next==='/join'&&returnHash?'登录后将返回邀请页。确认接受后才会加入旅行。':viaTrip?'请使用同行者授权的账号登录，登录后将打开共享行程。':viaTemplate?'登录后将返回攻略模板，你可以保存一份自己的行程。':'登录后查看行程，和同行者一起安排每一天。';button='登录';
  }
  const creating=!configured||needsOwnerClaim||mode==='register';
  footnote.hidden=creating;
@@ -42,12 +45,13 @@ form.addEventListener('click',event=>{
  const target=event.target.closest('[data-mode]');if(!target)return;
  const username=form.elements.username.value;
  mode=target.dataset.mode;
- history.replaceState(null,'',(mode==='register'?'/register':'/login')+(next!=='/'?'?next='+encodeURIComponent(next):''));
+ history.replaceState(null,'',(mode==='register'?'/register':'/login')+nextSuffix);
  error.textContent='';error.classList.remove('success');draw();form.elements.username.value=username;
 });
 try{
  const state=await api('/api/session');
- if(state.authenticated)location.replace(state.role==='owner'?next:next==='/admin'?'/':next);
+ form.removeAttribute('aria-busy');
+ if(state.authenticated)location.replace(back(state.role));
  else{configured=state.configured;needsOwnerClaim=state.needsOwnerClaim;draw();ready=true;}
 }catch(e){error.textContent='登录页面加载失败，请重试。';form.innerHTML='<button type="button" class="primary">重新加载</button>';form.querySelector('button').onclick=()=>location.reload();}
 
@@ -65,11 +69,11 @@ form.addEventListener('submit',async event=>{
    await api('/api/owner/claim',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password,confirmPassword:password,displayName})});needsOwnerClaim=false;
   }else if(mode==='register'){
    await api('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password,confirmPassword,displayName})});
-   mode='login';history.replaceState(null,'','/login'+(next!=='/'?'?next='+encodeURIComponent(next):''));draw();
-   form.elements.username.value=username;error.classList.add('success');error.textContent='注册申请已提交，请等待管理员批准。';return;
+   mode='login';history.replaceState(null,'','/login'+nextSuffix);draw();
+   form.elements.username.value=username;error.classList.add('success');error.textContent=next==='/join'&&returnHash?'注册已提交。管理员批准后，请在此登录或重新打开邀请链接。':'注册申请已提交，请等待管理员批准。';return;
   }
   const result=await api('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});
-  location.replace(result.role==='owner'?next:next==='/admin'?'/':next);
+  location.replace(back(result.role));
  }catch(e){error.textContent=e.message;}
  finally{submitting=false;button.disabled=false;}
 });

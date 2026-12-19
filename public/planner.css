@@ -164,3 +164,56 @@
 .no-trip .footer-brand {margin-bottom:0;padding:6px}
 .no-trip .note {margin-top:24px}
 .no-trip .note>br {display:none}
+
+
+/* Invitation controls use the current trip's palette. */
+.share-dialog {overscroll-behavior:contain;scroll-padding-block:16px}
+.share-dialog [hidden] {display:none!important}
+.share-dialog .people-head,.links-head,.person-actions,.invite-controls {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.share-dialog :is(.people-head,.links-head) {justify-content:space-between;margin:14px 0 8px}
+.share-dialog :is(.people-head,.links-head) h3 {margin:0}
+.share-dialog .people-head button,.share-dialog .links-head button {padding:6px 10px}
+.people-strip {display:flex;gap:9px;overflow:auto;padding-bottom:5px}
+dialog.share-dialog .people-strip button {display:grid;justify-items:center;min-width:86px;max-width:108px;gap:4px;background:var(--soft);border:0;padding:10px;flex:none}
+.people-strip b {border-radius:50%;font:600 16px/34px system-ui;background:var(--green);color:white;width:34px}
+.people-strip span {max-width:86px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.share-dialog small,.share-dialog .invite-status,.invite-build p,.invite-link p {font:400 12px/1.6 system-ui;color:var(--muted)}
+.share-dialog p:empty {display:none}
+.invite-options,.invite-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.invite-options button {min-height:44px}
+dialog.share-dialog button:is([data-invite=new],[data-share-grant-link],[data-invite=approve],[data-invite=copy],[data-share-grant]) {background:var(--green);color:white;border-color:var(--green)}
+.share-dialog button[data-share-grant-link] {width:100%;min-height:42px}
+.invite-build,.invite-link,.request-list,.person-form {padding:12px;border:1px solid var(--line);border-radius:12px;margin:10px 0;background:var(--soft)}
+.invite-fields,.request-list h3,.person-form h3 {margin-top:0}
+.share-dialog .invite-warning {color:var(--ink);font-weight:650}
+.invite-link summary {list-style:revert;color:var(--green);font-size:14px;cursor:pointer;font-weight:650}
+.invite-link summary small {display:block;margin:4px 0 0 15px}
+.invite-controls,.invite-search,.request-row {margin:10px 0}
+.invite-link input {margin-top:12px;font-size:13px}
+.invite-link [data-invite=revoke] {margin-right:8px}
+.invite-code {text-align:center;padding:12px}
+.share-dialog .invite-code svg {display:block;width:min(100%,245px);height:auto;aspect-ratio:1;margin:auto;background:#fff;shape-rendering:crispEdges}
+.request-row,.invite-search {display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:7px;align-items:center}
+.request-row strong {overflow-wrap:anywhere;font-size:13px}
+.invite-search {grid-template-columns:minmax(0,1fr) auto;align-items:end}
+.invite-search button {min-height:42px}
+.person-form h3 {overflow-wrap:anywhere}
+.person-form label {margin:9px 0}
+.person-actions label {flex-direction:row;align-items:center;margin-right:auto}
+.person-actions input {width:18px;min-height:18px;accent-color:var(--green)}
+.join-card {overflow-wrap:anywhere}
+.join-card .join-access {background:var(--soft);padding:14px;margin:18px 0 10px;border-radius:12px;color:var(--green)}
+.join-card .join-access p {margin:5px 0 0}
+.join-actions {display:grid;gap:15px;text-align:center;margin:14px 0}
+.join-card .join-actions button {margin:0;min-height:46px}
+.join-card a {font-size:14px}
+.join-card [role=status] {color:var(--green)}
+.join-card .planner-primary {text-decoration:none;color:#fff;padding:12px}
+@media(max-width:380px){
+ .share-dialog .invite-options {grid-template-columns:1fr;gap:7px}
+ .share-dialog .invite-options button {padding:8px 5px;font-size:13px}
+ .share-dialog .request-row strong {grid-column:1/-1}
+ .share-dialog .request-row {grid-template-columns:1fr 1fr}
+ .share-dialog .invite-fields {gap:8px}
+ .share-dialog .invite-fields select {padding-inline:4px}
+}

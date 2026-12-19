@@ -163,6 +163,13 @@ try{
  assert.equal(await page.locator('#share-member').inputValue(),'');
  assert.equal(await page.locator('[data-share-grant]').isDisabled(),true);
  assert.equal(await page.locator('#share-level').inputValue(),'view');
+ await page.locator('[data-invite=new]').click();
+ await page.locator('[data-share-grant-link]').click();
+ assert.match(await page.locator('.invite-link input').inputValue(),/\/join#[a-f0-9]{64}$/);
+ await page.locator('[data-invite=qr]').click();
+ const code=page.locator('.invite-code svg');
+ await code.waitFor();
+ assert.ok((await code.boundingBox()).height>150);
  await page.locator('#share-member').selectOption(member.user.id);
  await page.locator('#share-level').selectOption('edit');
  await page.locator('[data-share-grant]').click();

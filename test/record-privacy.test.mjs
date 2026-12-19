@@ -92,3 +92,101 @@ test('old records default to their trip owner privately and stale saves cannot o
  const refreshed=await f.entry(owner,id);refreshed.trip.title='更新共同计划';assert.equal((await f.save(owner,refreshed)).status,200);
  assert.equal((await f.entry(friend,id)).trip.tickets[0].id,'new-private');
 });
+
+
+async function inviteFixture(t, options={}){
+ const f=await fixture(t),{owner}=f.users;
+ const plan=emptyTrip();plan.title='北海道';plan.notice='PRIVATE_NOTICE';
+ const made=await f.call(owner,'/api/trips','POST',{trip:plan}).then(r=>r.json());
+ const path='/api/trips/'+made.id,links=path+'/invites';
+ const list=()=>f.call(owner,links).then(r=>r.json()).then(s=>s.links);
+ const create=async data=>{
+  const r=await f.call(owner,links,'POST',data);
+  assert.equal(r.status,201);
+  const {id}=await r.json();
+  return (await list()).find(link=>link.id===id);
+ };
+ const link=await create(options);
+ const accept=(user,token=link.token)=>f.call(user,'/api/invites/accept','POST',{token});
+ const preview=user=>f.call(user,'/api/invites/preview','POST',{token:link.token});
+ return {...f,path,links,link,list,create,accept,preview,manage:links+'/'+link.id,id:made.id};
+}
+
+test('invitation review protects the itinerary, private records and membership',async t=>{
+ const {users:{owner,friend,wife,outsider},call,entry,save,link,preview,list,accept,manage,path,links,id}=await inviteFixture(t);
+ assert.deepEqual([link.limit,link.review,link.permission],[2,true,'view']);
+ const current=await entry(owner,id);
+ current.trip.tickets=[{id:'mine',title:'PRIVATE_FLIGHT',kind:'flight'}];
+ assert.equal((await save(owner,current)).status,200);
+ const info=await preview(null).then(r=>r.json());
+ assert.equal(info.title,'北海道');assert.equal(info.tripId,undefined);
+ assert.doesNotMatch(JSON.stringify(info),/PRIVATE|tickets|days|token/);
+ assert.equal((await accept(null)).status,401);
+ assert.equal((await accept({...wife,csrf:''})).status,403);
+ for(const u of [wife,wife,friend])assert.deepEqual(await accept(u).then(r=>r.json()),{state:'pending'});
+ assert.equal((await list())[0].pending.length,2);
+ assert.equal((await call(wife,path)).status,404);
+ assert.equal((await call(owner,manage,'PATCH',{userId:outsider.id,action:'approve'})).status,409);
+ assert.equal((await call(owner,manage,'PATCH',{userId:friend.id,action:'reject'})).status,200);
+ assert.equal((await accept(friend)).status,403);
+ assert.equal((await call(owner,manage,'PATCH',{userId:wife.id,action:'approve'})).status,200);
+ const viewed=await entry(wife,id);
+ assert.equal(viewed.permission,'view');assert.deepEqual(viewed.trip.tickets,[]);
+ assert.ok(!JSON.stringify(viewed).includes(link.token));
+ assert.equal((await call(wife,links)).status,403);
+ assert.equal((await call(wife,manage,'DELETE')).status,403);
+ assert.equal((await call(owner,manage,'DELETE')).status,200);
+ assert.equal((await preview(null)).status,404);assert.equal((await accept(outsider)).status,404);
+ assert.equal((await entry(wife,id)).permission,'view');
+});
+
+test('last seat is atomic, existing permissions stay intact and old links cannot undo removal',async t=>{
+ const {users:{owner,friend,wife},call,entry,id,accept,list,path,create}=await inviteFixture(t,{review:false,limit:1});
+ const results=await Promise.all([accept(wife),accept(friend)]);
+ assert.deepEqual(results.map(r=>r.status).sort(),[200,409]);
+ const winner=results[0].ok?wife:friend;
+ const {token}=await create({review:false,permission:'edit'});
+ assert.equal((await accept(winner,token)).status,200);
+ assert.equal((await entry(winner,id)).permission,'view');
+ assert.deepEqual((await list()).map(l=>l.used),[1,0]);
+ assert.equal((await call(owner,path+'/shares/'+winner.id,'DELETE')).status,200);
+ assert.equal((await accept(winner,token)).status,403);
+ assert.equal((await call(winner,path)).status,404);
+ const other=winner===wife?friend:wife;
+ assert.equal((await accept(other,token)).status,200);
+ assert.equal((await entry(other,id)).permission,'edit');
+ assert.equal((await call(other,path+'/invites','POST',{})).status,403);
+});
+
+test('expired links stop accepting applications and companion preferences stay personal across restarts',async t=>{
+ const {users:{owner,friend,wife},call,directory,path,links,preview,accept,restart,login,manage}=await inviteFixture(t);
+ assert.equal((await call(owner,links,'POST',{limit:0})).status,400);
+ assert.equal((await accept(wife)).status,200);
+ const file=join(directory,'trips.json'),state=JSON.parse(await readFile(file,'utf8'));
+ state.invitations[0].expires=1;
+ await writeFile(file,JSON.stringify(state));
+ assert.equal((await preview(null)).status,404);
+ assert.equal((await accept(friend)).status,404);
+ assert.equal((await call(owner,manage,'PATCH',{userId:wife.id,action:'approve'})).status,404);
+ const people=u=>call(u,'/api/companions').then(r=>r.json()).then(r=>r.companions);
+ const pref='/api/companions/'+friend.id;
+ assert.equal((await call(owner,pref,'PUT',{note:'未同行'})).status,404);
+ for(const permission of ['view','edit'])assert.equal((await call(owner,path+'/shares/'+friend.id,'PUT',{permission})).status,200);
+ assert.equal((await call(owner,pref,'PUT',{note:'私人备注',pinned:true})).status,200);
+ await restart();await login(owner);await login(friend);
+ const [person]=await people(owner);
+ assert.deepEqual([person.count,person.note,person.pinned],[1,'私人备注',true]);
+ assert.equal((await people(friend))[0].note,'');
+ const own=await call(friend,'/api/trips','POST',{trip:{...emptyTrip(),title:'旅行二'}}).then(r=>r.json());
+ const shares='/api/trips/'+own.id+'/shares';
+ assert.deepEqual((await call(friend,shares).then(r=>r.json())).eligible.map(u=>u.id),[owner.id]);
+ assert.equal((await call(friend,shares,'POST',{username:'@WIFE'}).then(r=>r.json())).id,wife.id);
+ assert.equal((await call(friend,shares+'/'+owner.id,'PUT',{permission:'view'})).status,200);
+ assert.equal((await people(owner))[0].count,2);
+ assert.equal((await call(owner,pref,'PUT',{hidden:true})).status,200);
+ assert.deepEqual(await people(owner),[]);assert.equal((await people(friend)).length,1);
+ assert.equal((await call(friend,path)).status,200);
+ assert.equal((await call(owner,pref,'PUT',{hidden:false})).status,200);
+ const [restored]=await people(owner);
+ assert.deepEqual([restored.count,restored.note,restored.pinned],[2,'',false]);
+});

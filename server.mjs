@@ -16,7 +16,7 @@ import {createMemories} from './lib/memories.mjs';
 import {createMysqlBackup} from './lib/mysql-backup.mjs';
 import {ValidationError,validateTrip} from './lib/model.mjs';
 import {visibleTrip,assetBindings} from './lib/record-privacy.mjs';
-const publicFiles={'/lens.js':'lens.js','/day-view.js':'day-view.js','/route-points.js':'route-points.js','/land.js':'land.js','/day-view.css':'day-view.css','/sort.js':'sort.js','/journey.css':'journey.css','/journey.js':'journey.js','/credits':'credits.html','/planner.js':'planner.js','/planner.css':'planner.css','/place-links.js':'place-links.js','/template.js':'template.js','/template-copy.js':'template-copy.js','/':'index.html','/index.html':'index.html','/admin':'admin.html','/admin/':'admin.html','/login':'login.html','/register':'login.html','/style.css':'style.css','/brand.css':'brand.css','/theme.css':'theme.css','/theme.js':'theme.js','/theme-palette.js':'../lib/theme.mjs','/favicon-32.png':'favicon-32.png','/assets/brand/primary-blue.svg':'assets/brand/primary-blue.svg','/assets/brand/wordmark-blue.svg':'assets/brand/wordmark-blue.svg','/assets/brand/icon-blue.svg':'assets/brand/icon-blue.svg','/admin.css':'admin.css','/app.js':'app.js','/account.js':'account.js','/account.css':'account.css','/chat.js':'chat.js','/sharing.js':'sharing.js','/admin.js':'admin.js','/map-visibility.js':'map-visibility.js','/partial-update.js':'partial-update.js','/preparations.js':'preparations.js','/record-privacy.js':'record-privacy.js','/branches.js':'branches.js','/branch-view.js':'branch-view.js','/branches.css':'branches.css','/merge.js':'merge.js','/shared.js':'shared.js','/preview.js':'preview.js','/login.js':'login.js','/assets/osaka.jpg':'assets/osaka.jpg','/favicon.svg':'favicon.svg'};
+const publicFiles={'/join':'join.html','/join.js':'join.js','/invites.js':'invites.js','/qrcode.js':'qrcode.js','/lens.js':'lens.js','/day-view.js':'day-view.js','/route-points.js':'route-points.js','/land.js':'land.js','/day-view.css':'day-view.css','/sort.js':'sort.js','/journey.css':'journey.css','/journey.js':'journey.js','/credits':'credits.html','/planner.js':'planner.js','/planner.css':'planner.css','/place-links.js':'place-links.js','/template.js':'template.js','/template-copy.js':'template-copy.js','/':'index.html','/index.html':'index.html','/admin':'admin.html','/admin/':'admin.html','/login':'login.html','/register':'login.html','/style.css':'style.css','/brand.css':'brand.css','/theme.css':'theme.css','/theme.js':'theme.js','/theme-palette.js':'../lib/theme.mjs','/favicon-32.png':'favicon-32.png','/assets/brand/primary-blue.svg':'assets/brand/primary-blue.svg','/assets/brand/wordmark-blue.svg':'assets/brand/wordmark-blue.svg','/assets/brand/icon-blue.svg':'assets/brand/icon-blue.svg','/admin.css':'admin.css','/app.js':'app.js','/account.js':'account.js','/account.css':'account.css','/chat.js':'chat.js','/sharing.js':'sharing.js','/admin.js':'admin.js','/map-visibility.js':'map-visibility.js','/partial-update.js':'partial-update.js','/preparations.js':'preparations.js','/record-privacy.js':'record-privacy.js','/branches.js':'branches.js','/branch-view.js':'branch-view.js','/branches.css':'branches.css','/merge.js':'merge.js','/shared.js':'shared.js','/preview.js':'preview.js','/login.js':'login.js','/assets/osaka.jpg':'assets/osaka.jpg','/favicon.svg':'favicon.svg'};
 const types={html:'text/html; charset=utf-8',css:'text/css; charset=utf-8',js:'text/javascript; charset=utf-8',jpg:'image/jpeg',png:'image/png',pdf:'application/pdf',svg:'image/svg+xml',mjs:'text/javascript; charset=utf-8'};
 const tripAssets=trip=>new Set([...trip.days.flatMap(day=>day.stops.flatMap(stop=>(stop.photos||[]).map(photo=>photo.id))),...trip.bookings.map(record=>record.attachment?.id),...trip.tickets.map(record=>record.attachment?.id)].filter(Boolean));
 export function createApp({dataDir=process.env.DATA_DIR||resolve('data'),secureCookie=process.env.COOKIE_SECURE==='true',fetchImpl=fetch,sourceReader}={}){
@@ -41,6 +41,10 @@ export function createApp({dataDir=process.env.DATA_DIR||resolve('data'),secureC
    if(path==='/api/session'&&req.method==='GET')return json(res,200,{authenticated:!!auth,configured:await credentials.configured()||await accounts.hasOwner(),needsOwnerClaim:await credentials.configured()&&!await accounts.hasOwner(),csrf:auth?.csrf,role:auth?.role,username:auth?.username,displayName:auth?.displayName,userId:auth?.userId});
    if(path.startsWith('/api/')){
     if(!['GET','HEAD'].includes(req.method)){const origin=req.headers.origin;if(req.headers['sec-fetch-site']==='cross-site'||(origin&&new URL(origin).host!==req.headers.host))return json(res,403,{error:'请求来源不匹配'});}
+    if(path==='/api/invites/preview'&&req.method==='POST'){
+     const {token}=JSON.parse((await body(req,1024)).toString())||{};
+     return json(res,200,await store.invites.preview(token,auth?.userId,await accounts.list()));
+    }
     if(path==='/api/setup'&&req.method==='POST'){const data=JSON.parse((await body(req,4096)).toString());if(data?.password!==data?.confirmPassword)return json(res,400,{error:'两次输入的密码不一致'});await credentials.setup(data?.password);return json(res,201,{ok:true});}
     if(path==='/api/owner/claim'&&req.method==='POST'){const data=JSON.parse((await body(req,4096)).toString());if(data?.password!==data?.confirmPassword)return json(res,400,{error:'两次输入的密码不一致'});const user=await accounts.claim(data?.username,data?.password,data?.displayName);sessions.clear();return json(res,201,{user});}
     if(path==='/api/register'&&req.method==='POST'){const now=Date.now(),ip=req.socket.remoteAddress,attempt=registrations.get(ip)||{count:0,until:now+15*60*1000};if(attempt.until<now){attempt.count=0;attempt.until=now+15*60*1000;}if(attempt.count>=5)return json(res,429,{error:'注册尝试过多，请稍后再试'});attempt.count++;registrations.set(ip,attempt);const data=JSON.parse((await body(req,4096)).toString());if(data?.password!==data?.confirmPassword)return json(res,400,{error:'两次输入的密码不一致'});return json(res,201,{user:await accounts.register(data?.username,data?.password,data?.displayName),message:'注册申请已提交，请等待管理员批准。'});}
@@ -62,6 +66,34 @@ export function createApp({dataDir=process.env.DATA_DIR||resolve('data'),secureC
     const ownerOnly=()=>{if(!owner)throw Object.assign(new Error('此操作仅限管理员'),{status:403});};
     const tripAccess=async(id,write=false)=>{const level=await store.permission(id,auth.userId,owner);if(!level)throw Object.assign(new Error('这趟旅行尚未分享给你'),{status:404});if(write&&level==='view')throw Object.assign(new Error('这趟旅行仅允许查看'),{status:403});return level;};
     const tripOwnerOnly=async id=>{if(await tripAccess(id)!=='owner')throw Object.assign(new Error('只有旅行所有者可以管理分享或删除旅行'),{status:403});};
+    const invitationPath=/^\/api\/trips\/([a-zA-Z0-9_-]+)\/invites(?:\/([a-f0-9-]{36}))?$/.exec(path);
+    const companionPath=/^\/api\/companions(?:\/([a-f0-9-]{36}))?$/.exec(path);
+    if(invitationPath||companionPath||path==='/api/invites/accept'){
+     if(!auth.userId)return json(res,403,{error:'请先设置登录用户名。'});
+     const input=async()=>JSON.parse((await body(req,4096)).toString())||{};
+     if(path==='/api/invites/accept'&&req.method==='POST')
+      return json(res,200,await store.invites.accept((await input()).token,principal));
+     if(companionPath){
+      if(!companionPath[1]&&req.method==='GET'){
+       const people=await store.invites.people(principal,await accounts.list(),true);
+       return json(res,200,{companions:people.filter(p=>!p.hidden),hidden:people.filter(p=>p.hidden)});
+      }
+      if(companionPath[1]&&req.method==='PUT')return json(res,200,await store.invites.preference(principal,companionPath[1],await input(),await accounts.list()));
+     }
+     if(invitationPath){
+      const [,tripId,id]=invitationPath;
+      await tripOwnerOnly(tripId);
+      if(!id&&req.method==='GET')return json(res,200,await store.invites.list(tripId,principal,await accounts.list()));
+      if(!id&&req.method==='POST')return json(res,201,await store.invites.create(tripId,principal,await input()));
+      if(id&&req.method==='DELETE')return json(res,200,await store.invites.manage(tripId,principal,id,'revoke'));
+      if(id&&req.method==='PATCH'){
+       const {action,userId}=await input();
+       if(!['approve','reject'].includes(action)||typeof userId!=='string'||!await accounts.active(userId))return json(res,400,{error:'请选择待确认的同行者。'});
+       return json(res,200,await store.invites.manage(tripId,principal,id,action,userId));
+      }
+     }
+     return json(res,405,{error:'请求方式不正确'});
+    }
     if(templateMatch?.[2]&&req.method==='POST'){
      const data=JSON.parse((await body(req,4096)).toString());
      return json(res,201,await store.useTemplate(templateMatch[1],auth.userId,data.startDate));
@@ -149,7 +181,24 @@ export function createApp({dataDir=process.env.DATA_DIR||resolve('data'),secureC
     const participantsMatch=/^\/api\/trips\/([a-zA-Z0-9_-]+)\/participants$/.exec(path);
     if(participantsMatch&&req.method==='GET'){await tripAccess(participantsMatch[1]);const ids=await store.participants(participantsMatch[1]),known=await accounts.list();return json(res,200,{participants:known.filter(u=>ids.includes(u.id)&&u.status==='active').map(({id,username,displayName})=>({id,username,displayName}))});}
     const sharesMatch=/^\/api\/trips\/([a-zA-Z0-9_-]+)\/shares$/.exec(path),shareUserMatch=/^\/api\/trips\/([a-zA-Z0-9_-]+)\/shares\/([a-f0-9-]{36})$/.exec(path);
-    if(sharesMatch&&req.method==='GET'){await tripOwnerOnly(sharesMatch[1]);const known=await accounts.list(),grants=await store.shares(sharesMatch[1]);return json(res,200,{eligible:known.filter(u=>u.id!==auth.userId&&u.status==='active').map(u=>({id:u.id,username:u.username,displayName:u.displayName})),shares:grants.map(g=>{const user=known.find(u=>u.id===g.userId);return {...g,username:user?.username||'已移除成员',displayName:user?.displayName||'已移除成员'};})});}
+    if(sharesMatch&&req.method==='GET'){
+     await tripOwnerOnly(sharesMatch[1]);
+     const known=await accounts.list(),grants=await store.shares(sharesMatch[1]);
+     const eligible=owner?known.filter(u=>u.id!==auth.userId&&u.status==='active'):await store.invites.people(principal,known);
+     return json(res,200,{eligible:eligible.map(({id,username,displayName})=>({id,username,displayName})),shares:grants.map(g=>{
+      const user=known.find(u=>u.id===g.userId);
+      return {...g,username:user?.username||'已移除成员',displayName:user?.displayName||'已移除成员'};
+     })});
+    }
+    if(sharesMatch&&req.method==='POST'){
+     await tripOwnerOnly(sharesMatch[1]);
+     const data=JSON.parse((await body(req,1024)).toString());
+     const normalize=s=>s.trim().normalize('NFKC').toLocaleLowerCase('en-US');
+     const name=typeof data?.username==='string'?normalize(data.username).replace(/^@/,''):'';
+     const user=(await accounts.list()).find(u=>u.id!==principal&&u.status==='active'&&normalize(u.username)===name);
+     if(!user)return json(res,404,{error:'未找到其他已获批账号，请核对登录用户名。'});
+     return json(res,200,{id:user.id,username:user.username,displayName:user.displayName});
+    }
     if(shareUserMatch&&req.method==='PUT'){await tripOwnerOnly(shareUserMatch[1]);const target=await accounts.active(shareUserMatch[2]);if(!target||target.id===auth.userId)return json(res,400,{error:'请选择其他已批准的成员账号'});const data=JSON.parse((await body(req,4096)).toString());return json(res,200,{share:await store.setShare(shareUserMatch[1],target.id,data.permission)});}
     if(shareUserMatch&&req.method==='DELETE'){await tripOwnerOnly(shareUserMatch[1]);return json(res,200,await store.removeShare(shareUserMatch[1],shareUserMatch[2]));}
     const tripMatch=/^\/api\/trips\/([a-zA-Z0-9_-]+)$/.exec(path);
