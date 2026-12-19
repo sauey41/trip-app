@@ -11,7 +11,20 @@ export function mergeRouteGroups(day,incoming,stopIds){
   const chosen=previous.options.find(o=>o.id===previous.selectedOptionId),oldPreps=new Map((previous.preparations||[]).map(p=>[groupKey(p.title),p]));
   group.id=previous.id;
   group.preparations=(group.preparations||[]).map(p=>oldPreps.has(groupKey(p.title))?{...p,id:oldPreps.get(groupKey(p.title)).id,done:oldPreps.get(groupKey(p.title)).done}:p);
-  for(const option of group.options){const old=previous.options.find(o=>groupKey(o.title)===groupKey(option.title));if(old)option.id=old.id;}
+  // Keep unmentioned paths and stops. Dropping their references would promote
+  // them to the shared timeline during a partial import.
+  for(const old of previous.options){
+   const option=group.options.find(o=>groupKey(o.title)===groupKey(old.title));
+   if(!option){
+    const kept=old.stopIds.filter(id=>!refs.has(id)&&day.stops.some(s=>s.id===id));
+    if(kept.length||!old.stopIds.length)group.options.push({...old,stopIds:kept});
+    continue;
+   }
+   option.id=old.id;
+   const union=new Set([...old.stopIds.filter(id=>!refs.has(id)),...option.stopIds]);
+   option.stopIds=day.stops.filter(s=>union.has(s.id)).map(s=>s.id);
+  }
+  for(const prep of previous.preparations||[])if(!group.preparations.some(p=>p.id===prep.id))group.preparations.push(prep);
   group.selectedOptionId=chosen?group.options.find(o=>groupKey(o.title)===groupKey(chosen.title))?.id||'':'';
   group.choiceUpdatedAt=previous.choiceUpdatedAt||'';group.choiceUpdatedBy=previous.choiceUpdatedBy||'';group.choiceLog=previous.choiceLog||[];
   day.routeGroups[day.routeGroups.indexOf(previous)]=group;
@@ -33,7 +46,7 @@ export function pruneRouteGroups(day){
 }
 export function copyDayWithBranches(day,uid){
  const copy=structuredClone(day),ids=new Map();copy.id=uid();
- for(const stop of copy.stops){const old=stop.id;stop.id=uid();ids.set(old,stop.id);stop.progress='upcoming';stop.progressUpdatedAt='';stop.progressUpdatedBy='';for(const p of stop.preparations||[])p.id=uid();for(const e of stop.extensions||[])e.id=uid();}
- for(const group of routeGroups(copy)){group.id=uid();for(const p of group.preparations||[])p.id=uid();group.selectedOptionId='';group.choiceUpdatedAt='';group.choiceUpdatedBy='';group.choiceLog=[];for(const option of group.options){option.id=uid();option.stopIds=option.stopIds.map(id=>ids.get(id));}}
+ for(const stop of copy.stops){const old=stop.id;stop.id=uid();ids.set(old,stop.id);stop.progress='upcoming';stop.progressUpdatedAt='';stop.progressUpdatedBy='';if(stop.status==='done')stop.status='planned';for(const p of stop.preparations||[]){p.id=uid();p.done=false;}for(const e of stop.extensions||[])e.id=uid();}
+ for(const group of routeGroups(copy)){group.id=uid();for(const p of group.preparations||[]){p.id=uid();p.done=false;}group.selectedOptionId='';group.choiceUpdatedAt='';group.choiceUpdatedBy='';group.choiceLog=[];for(const option of group.options){option.id=uid();option.stopIds=option.stopIds.map(id=>ids.get(id));}}
  return copy;
 }

@@ -43,3 +43,55 @@ aside nav,.day-strip{scrollbar-width:thin}.item summary strong{overflow-wrap:any
  .login-card form input:not([type=checkbox]) {font-size:16px}
  .login-card form small {line-height:1.6}
 }
+
+
+/* Import guidance is also available to editors without model credentials. */
+.guide-box,.check-import {grid-column:1/-1;min-width:0;border:1px solid var(--line);background:var(--soft);border-radius:14px;padding:16px;margin:8px 0 13px}
+.guide-box h3 {margin:0;font-size:17px;color:var(--ink)}
+.guide-box p,.check-import p {margin:7px 0;font:400 14px/1.65 system-ui,sans-serif;color:var(--ink);overflow-wrap:anywhere}
+.guide-box .toolbar {display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.guide-box button {min-height:40px;font-size:14px}
+.guide-box .ai-format {background:transparent;border:0;padding:0;margin:12px 0}
+.guide-box [role=status] {color:var(--green);font-size:14px}
+.guide-box summary,.check-import summary {font-weight:600;color:var(--green);font-size:14px;cursor:pointer;overflow-wrap:anywhere}
+.guide-box .ai-format pre {white-space:pre-wrap;overflow-wrap:anywhere;max-height:340px}
+.check-import details {margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
+.check-import p {white-space:pre-line}
+#ai-preview,#partial-preview {scroll-margin-top:100px;overflow-wrap:anywhere}
+#editor[aria-busy=true]{cursor:progress;opacity:.85}
+[data-action=partial-template] {margin:4px 8px 4px 0}
+@media(max-width:600px){
+ .guide-box {padding:13px}
+ .guide-box button {font-size:13px;padding:8px 10px}
+ .guide-box p {font-size:13px}
+ #ai-preview .toolbar button {width:100%}
+}
+
+.trip-checks summary {font-size:16px;font-weight:650;color:var(--green);cursor:pointer}
+.trip-checks button {display:flex;justify-content:space-between;gap:9px;align-items:baseline;width:100%;text-align:left;flex-wrap:wrap;border:0;border-top:1px solid var(--line);border-radius:0;padding:12px 0;background:transparent;color:var(--ink);overflow-wrap:anywhere}
+.trip-checks button span {font-size:13px;color:var(--green)}
+.trip-checks button:hover {background:var(--soft)}
+#editor details.item {scroll-margin-top:96px}
+#editor .form-grid>* {min-width:0}
+#editor .guide-box {grid-column:1/-1}
+#editor .guide-box pre {background:var(--surface);color:var(--ink)}
+
+
+.import-tools {border:1px solid var(--line);border-radius:10px;margin-top:10px;padding:12px 14px}
+.import-tools summary {color:var(--green);font-weight:600;cursor:pointer;font-size:14px}
+.import-tools .form-grid {margin-top:14px}
+#message:empty {display:none}
+@media(max-width:600px){
+ .admin-top {min-height:58px;padding:8px 12px;gap:6px}
+ .admin-top .brand {padding:0;margin:0}
+ .admin-top .brand img {width:32px;height:32px}
+ .admin-top .top-actions {gap:3px;flex:1}
+ .admin-top .top-actions :is(a,button){padding:7px 6px;font-size:12px;white-space:nowrap}
+ .workspace-heading .kicker {display:none}
+ .workspace-heading {margin-bottom:12px}
+ #editor .panel {padding:16px}
+ .guide-box .toolbar {margin:8px 0;gap:6px}
+ .guide-box button {padding-inline:8px}
+ .guide-box p {margin-block:5px}
+ #editor .form-grid {gap:12px}
+}
