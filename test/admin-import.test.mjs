@@ -21,6 +21,9 @@ test('actual downloadable template matches the displayed itinerary modules',()=>
  assert.equal(a.stops[0].title,'旭川机场（取车）');
  assert.equal(a.stops[0].preparations.length,2);
  assert.equal(a.stops[1].extensions[0].title,'拍摄建议');
+ const withPrice=previewTemplate(example.replace('提醒：提车前拍下车身和油表。','提醒：提车前拍下车身和油表。\n参考价：停车 500 日元\n营业时间：09:00–17:00'));
+ assert.match(withPrice.trip.days[0].stops[0].tips,/参考价：停车 500 日元/);
+ assert.match(withPrice.trip.days[0].stops[0].tips,/营业时间：09:00–17:00/);
  assert.equal(a.stops[3].layout,'area');assert.equal(a.stops[3].shops[1].tag,'补货');
  assert.equal(b.routeGroups[0].kind,'optional');
  assert.deepEqual(b.routeGroups[0].options[1].stopIds,[]);
