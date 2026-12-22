@@ -1,3 +1,4 @@
+import {readable} from './reading.js';
 import {esc} from './shared.js';
 
 // Photographs illustrate a landmark where possible, otherwise the city or activity.
@@ -21,6 +22,9 @@ const regions = [
 ];
 const match=(list,text)=>list.find(([pattern])=>pattern.test(text))?.[1];
 export function illustration(stop,city=''){
+ const subject=stop.title||stop.name||'';
+ if(/(?:美瑛|孤独|孤獨).*圣诞树|クリスマスツリー/.test(subject))return 'bieitree';
+ if(/^白金温泉/.test(subject))return 'shiroganetown';
  if(stop.kind==='flight'&&!/抵达|到达/.test(stop.title)||/飞行/.test(stop.transport))return 'plane';
  if(/天狗山|雪鞋|孤独圣诞树/.test(stop.title))return 'mountain';
  if(/東京自由|东京自由|堺町通/.test(stop.title))return 'street';
@@ -45,6 +49,8 @@ export function estimatedPairs(stops){
 const locationOf=s=>s?.location?.trim().split(/[｜|]/)[0]||'';
 const same=(a,b)=>!!locationOf(a)&&locationOf(a)===locationOf(b);
 export function travelMode(text){
+ const alternatives=/(步行|打车|自驾|骑行)\s*(?:或|或者)\s*(步行|打车|自驾|骑行)/.exec(text);
+ if(alternatives)return alternatives[1]+'或'+alternatives[2];
  const modes=[['飞机',/飞行|航班|乘机/],['缆车',/缆车/],['自驾',/自驾|开车|驾车/],['打车',/打车|出租车|出租/],
   ['巴士',/公交|巴士|大巴|接驳/],['地铁',/地铁/],['列车',/电车|JR|新干线|铁路|京急|特急|列车/i],['步行',/步行|徒步/],['乘船',/乘船|轮渡/]];
  return modes.find(([,pattern])=>pattern.test(text))?.[0]||'';
@@ -81,12 +87,13 @@ function approximate(a,b,mode){
  const distance=111*Math.hypot(from[0]-to[0],(from[1]-to[1])*Math.cos((from[0]+to[0])*Math.PI/360));
  if(distance<0.1||distance>80)return '';
  const walk=mode==='步行';
- if(!mode||walk&&distance>6)return '';
+ if(!['步行','自驾','打车'].includes(mode)||walk&&distance>6)return '';
  const minutes=Math.ceil(distance*1.35*60/(walk?4:distance>15?40:24)/5)*5;
  return '粗估 '+minutes+' 分钟';
 }
 // Published single-leg times apply only when both endpoints match.
 function publishedLeg(from,to,mode){
+ if(mode==='步行'&&/白金観光センター|白金观光中心/.test(from)&&/ブルーリバー橋|蓝河桥|白ひげの滝/.test(to))return {time:'约 2–3 分钟',note:'白金观光中心到蓝河桥，冬季视积雪留出余量。',source:'https://www.biei-shiroganeonsen.com/bluemap.html'};
  if(mode==='步行'&&/南小樽[駅站]/.test(from)&&/堺町通/.test(to)){
   return {time:'约 7 分钟',note:'从南小樽站步行到堺町通旅游服务中心。',source:'https://otaru.gr.jp/shop/sakaimachidori-touristinformationcenter'};
  }
@@ -140,8 +147,9 @@ export function legRow(previous,stop,{editable=false,first=false}={}){
  const flight=mode==='飞机'?(stop.transport||'').match(/\b[A-Z]{2}\s?\d{2,4}\b/)?.[0]:'';
  const path=travelPaths[mode]||travelPaths[({地铁:'列车',打车:'自驾',巴士:'列车'})[mode]]||travelPaths.通用;
  const action=url?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">查路线 ↗</a>':'';
- const label=duration==='用时待定'&&editable?'<button type="button" data-edit-leg="'+esc(stop.id)+'">补充用时</button>':esc(duration);
+ const manual=duration==='用时待定'&&editable?'<button type="button" data-edit-leg="'+esc(stop.id)+'">补充用时</button>':esc(duration);
+ const label=esc(duration==='用时待定'?'时长待估':duration);
  const source=reference?'<p>'+esc(reference.note)+' <a href="'+esc(reference.source)+'" target="_blank" rel="noopener noreferrer">查看来源 ↗</a></p>':'';
- const extra=stop.transport?'<details><summary>路线详情</summary><p>'+esc(stop.transport)+'</p>'+source+'</details>':'';
+ const extra=(stop.transport||duration==='用时待定'&&editable)?'<details><summary>路线详情</summary><p>'+readable(stop.transport)+'</p>'+source+(duration==='用时待定'&&editable?manual:'')+'</details>':'';
  return '<div class="journey-leg'+(first?' first-leg':'')+'"><div class="leg-info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+path+'"/></svg><span>'+esc(flight||mode)+'</span><strong>'+label+'</strong>'+action+'</div>'+extra+'</div>';
 }
