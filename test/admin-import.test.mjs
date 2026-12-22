@@ -105,3 +105,25 @@ test('reject a pasted prompt, truncated source or mismatched day instead of crea
  trip.days.push(structuredClone(trip.days[0]));
  assert.throws(()=>planPartialUpdate(trip,emptyTrip(),{date:'2027-01-16'}),/多个相同日期/);
 });
+
+test('template retains primary and secondary maps and keeps subgroup navigation inside its extension',()=>{
+ const source=example
+  .replace('摘要：领取行李，办理租车手续。',`地图链接：https://www.google.com/maps/search/?api=1&query=rental
+地图链接：https://www.google.com/maps/search/?api=1&query=terminal
+摘要：领取行李，办理租车手续。`)
+  .replace('常磐公园（散步）','常磐公园（步行摄影）')
+  .replace('沿湖寻找能拍到树影的角度。',`导航点：公园南门
+地图链接：https://www.google.com/maps/search/?api=1&query=south-gate
+沿湖寻找能拍到树影的角度。
+准备事项：
+- [ ] 带相机`);
+ const [pickup,park]=previewTemplate(source).trip.days[0].stops;
+ assert.match(pickup.mapLink,/query=rental$/);
+ assert.match(pickup.extensions.find(e=>e.title==='更多地图导航').body,/query=terminal$/);
+ assert.equal(park.title,'常磐公园（步行摄影）');
+ assert.equal(park.mapLink,'');
+ assert.equal(park.location,'常磐公園 旭川');
+ assert.match(park.extensions[0].body,/query=south-gate/);
+ assert.match(park.extensions[0].body,/沿湖寻找/);
+ assert.equal(park.preparations[0].title,'带相机');
+});

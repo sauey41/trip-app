@@ -1,3 +1,4 @@
+import {googlePlaceLink} from './place-links.js';
 import {api,requireSession,esc,labels,mapUrl,safeUrl,tripPath,tripIdFromPath} from './shared.js';
 import {wireAttachmentPreview} from './preview.js';
 import {shouldShowStopMap} from './map-visibility.js';
@@ -45,6 +46,23 @@ function stopLink(url,label,symbol){
  const href=safeUrl(url);
  return href?`<a class="card-action" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${icon(symbol)}${label}</a>`:'';
 }
+function extensionBody(value){
+ const lines=String(value||'').split('\n');
+ let place='',mapCount=0,referenceCount=0;
+ const actions=[],text=[];
+ for(const line of lines){
+  const field=/^(导航点|地图链接|参考链接)[：:]\s*(.+)$/.exec(line);
+  if(field?.[1]==='导航点'){place=field[2];text.push(line);continue;}
+  const url=field?.[1]==='地图链接'?googlePlaceLink(field[2]):safeUrl(field?.[2]||line);
+  if(url&&(field||/^https?:\/\//.test(line))){
+   const map=field?.[1]==='地图链接';
+   actions.push(stopLink(url,map?(++mapCount===1?'地图导航':'地图导航 '+mapCount):(++referenceCount===1?'参考链接':'参考链接 '+referenceCount),map?'navigate':'reference'));
+  }else text.push(line);
+ }
+ if(place&&!mapCount)actions.unshift(stopLink(mapUrl(place),'地图导航','navigate'));
+ return (text.some(Boolean)?'<p class="extension-copy">'+esc(text.join('\n'))+'</p>':'')+
+  (actions.length?'<div class="extension-actions">'+actions.join('')+'</div>':'');
+}
 function stopCard(s,index,stops,preview=false,previous=stops[index-1]){
  const progress=s.progress??(s.status==='done'?'completed':'upcoming');
  const updated=s.progressUpdatedAt?new Date(s.progressUpdatedAt).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'';
@@ -56,7 +74,7 @@ function stopCard(s,index,stops,preview=false,previous=stops[index-1]){
  const tips=s.tips||s.cost?`<aside class="card-note">${icon('info')}<div>${tipText(s.tips)}${s.cost?`<p><strong>参考价：</strong>${esc(s.cost)}</p>`:''}</div></aside>`:'';
  const checklist=preparationList(s.preparations,{stopId:s.id,editable});
  const {gallery='',action=''}=photoStrip(s,editable);
- const extensions=(s.extensions||[]).map(ext=>`<details class="plan-b"><summary>${esc(ext.title)}</summary><p>${esc(ext.body)}</p></details>`).join('');
+ const extensions=(s.extensions||[]).map(ext=>`<details class="plan-b"><summary>${esc(ext.title)}</summary>${extensionBody(ext.body)}</details>`).join('');
  const actions=map+reference+action;
  const brief=summary&&!summary.includes('\n')&&Array.from(summary).length<=36;
  const summaryLine=summary?`<p class="journey-summary" id="summary-${esc(s.id)}" ${folded?'hidden':''}>${esc(summary)}</p>`:'';
