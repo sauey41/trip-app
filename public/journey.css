@@ -293,3 +293,28 @@ html[data-travel-theme=snow] .handbook .hero {
 }
 
 .lens-grid img[src$="/lenssouth.jpg"] {object-position:50% 10%}
+
+/* Link lists float above the timeline without participating in the footer flex row. */
+.card-footer {position:relative}
+.card-footer > .resource-menu {min-width:0;position:static}
+.card-footer > .lens-content:not([hidden]) {flex:0 0 100%}
+.journey-card:has(.resource-menu[open]) {z-index:3}
+.resource-menu > summary.card-action {display:inline-flex;list-style:none;white-space:nowrap}
+.resource-menu > summary::-webkit-details-marker {display:none}
+.resource-menu > summary::marker {content:""}
+.resource-menu > summary::after {
+ content:"";width:6px;height:6px;flex:none;margin:0 3px 4px 2px;
+ border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)
+}
+.resource-menu[open] > summary::after {transform:rotate(225deg);margin-block:4px 0}
+.resource-menu > .resource-options {
+ position:absolute;z-index:1;inset-inline-start:var(--resource-left,0px);inset-block-start:calc(100% + 6px);
+ box-sizing:border-box;width:min(100%,22rem);max-height:var(--resource-max,16rem);overflow:auto;overscroll-behavior:contain;
+ padding:5px 9px;border:1px solid var(--line-strong);border-radius:10px;background:var(--surface);
+ box-shadow:0 5px 20px rgb(8 22 36 / .14)
+}
+.resource-menu:not([open]) > .resource-options {display:none}
+.resource-menu.resource-above > .resource-options {inset-block-start:auto;inset-block-end:calc(100% + 6px)}
+.resource-options > .card-action {display:flex;width:100%;padding:7px 5px;box-sizing:border-box;overflow-wrap:anywhere}
+.resource-options > .card-action + .card-action {border-top:1px solid var(--line)}
+.resource-options > .card-action svg {flex:none}

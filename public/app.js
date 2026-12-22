@@ -85,8 +85,48 @@ function resources(stop,primary,map){
  const extra=(stop.extensions||[]).filter(e=>e.title===bucket).flatMap(e=>e.body.split('\n').map(l=>l.replace(/^(地图链接|参考链接)[：:]\s*/,'')));
  const urls=[...new Set([primary,...extra].filter(u=>u&&safeUrl(u)))];
  const links=urls.map(u=>stopLink(u,linkName(u,map,stop.title)+(urls.length===1?' · '+title:''),map?'navigate':'reference')).join('');
- return urls.length<=1?links:`<details class="resource-menu"><summary class="card-action">${title} · ${urls.length}</summary><div>${links}</div></details>`;
+ return urls.length<=1?links:`<details class="resource-menu"><summary class="card-action">${title} · ${urls.length}</summary><div class="resource-options">${links}</div></details>`;
 }
+function positionResourceMenu(menu){
+ const footer=menu.closest('.card-footer');
+ const panel=menu.querySelector('.resource-options');
+ const trigger=menu.querySelector('summary');
+ const bounds=footer.getBoundingClientRect();
+ const nav=document.querySelector('.bottom-nav');
+ const viewport=window.visualViewport;
+ const top=viewport?.offsetTop||0;
+ const bottom=Math.min(top+(viewport?.height||window.innerHeight),nav?.getBoundingClientRect().top??Infinity);
+ const below=bottom-bounds.bottom-14;
+ const above=bounds.top-top-14;
+ const openAbove=below<Math.min(200,panel.scrollHeight+2)&&above>below;
+ menu.classList.toggle('resource-above',openAbove);
+ menu.style.setProperty('--resource-max',Math.max(72,openAbove?above:below)+'px');
+ const left=Math.max(0,Math.min(trigger.getBoundingClientRect().left-bounds.left,bounds.width-panel.offsetWidth));
+ menu.style.setProperty('--resource-left',left+'px');
+}
+content.addEventListener('toggle',event=>{
+ const menu=event.target;
+ if(!menu.matches?.('.resource-menu[open]'))return;
+ for(const other of content.querySelectorAll('.resource-menu[open]'))if(other!==menu)other.open=false;
+ positionResourceMenu(menu);
+},true);
+document.addEventListener('click',event=>{
+ for(const menu of content.querySelectorAll('.resource-menu[open]'))if(!menu.contains(event.target))menu.open=false;
+});
+document.addEventListener('keydown',event=>{
+ if(event.key!=='Escape'||event.defaultPrevented)return;
+ const menu=content.querySelector('.resource-menu[open]');
+ if(!menu)return;
+ const focusedInside=menu.contains(document.activeElement);
+ menu.open=false;
+ if(focusedInside)menu.querySelector('summary').focus({preventScroll:true});
+});
+function repositionResourceMenu(){
+ const menu=content.querySelector('.resource-menu[open]');
+ if(menu&&menu.getBoundingClientRect().width)positionResourceMenu(menu);
+}
+window.addEventListener('resize',repositionResourceMenu);
+window.addEventListener('scroll',repositionResourceMenu,{passive:true});
 function stopCard(s,index,stops,preview=false,previous=stops[index-1]){
  const progress=s.progress??(s.status==='done'?'completed':'upcoming');
  const updated=s.progressUpdatedAt?new Date(s.progressUpdatedAt).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'';
