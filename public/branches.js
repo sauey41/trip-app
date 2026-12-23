@@ -15,6 +15,7 @@ export function mergeRouteGroups(day,incoming,stopIds){
    const old=oldPreps.get(groupKey(p.title));
    if(!old)return p;
    const copy={...p,id:old.id,done:old.done};
+   if(!copy.detail&&old.detail)copy.detail=old.detail;
    if(!copy.decisionLinks?.length&&old.decisionLinks?.length)copy.decisionLinks=structuredClone(old.decisionLinks);
    return copy;
   });
@@ -56,4 +57,17 @@ export function copyDayWithBranches(day,uid){
  for(const stop of copy.stops){const old=stop.id;stop.id=uid();ids.set(old,stop.id);stop.progress='upcoming';stop.progressUpdatedAt='';stop.progressUpdatedBy='';if(stop.status==='done')stop.status='planned';for(const p of stop.preparations||[]){p.id=uid();p.done=false;}for(const e of stop.extensions||[])e.id=uid();}
  for(const group of routeGroups(copy)){group.id=uid();for(const p of group.preparations||[]){p.id=uid();p.done=false;}group.selectedOptionId='';group.choiceUpdatedAt='';group.choiceUpdatedBy='';group.choiceLog=[];for(const option of group.options){option.id=uid();option.stopIds=option.stopIds.map(id=>ids.get(id));}}
  return copy;
+}
+
+export function routePriority(group,option){
+ if(group.kind!=='choice')return '';
+ const plan=/^Plan\s+([A-B])(?=$|[\s·：:｜—-])/i.exec(option.title)?.[1]?.toUpperCase();
+ return plan==='A'?'优先项':plan==='B'?'备用项':'';
+}
+export function branchNoteParts(note=''){
+ const lines=note.split('\n').map(line=>line.trim()).filter(Boolean);
+ return {
+  timing:lines.filter(line=>line.startsWith('选择时机：')).map(line=>line.slice(5)).join(' · '),
+  next:lines.filter(line=>!line.startsWith('选择时机：')).join('\n')
+ };
 }

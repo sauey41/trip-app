@@ -96,4 +96,66 @@ aside nav,.day-strip{scrollbar-width:thin}.item summary strong{overflow-wrap:any
  #editor .form-grid {gap:12px}
 }
 
-.branch-check-editor {margin:10px 0;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
+/* Keep the editing sequence aligned with the public decision card. */
+#editor .branch-admin-group {background:var(--surface)}
+#editor .branch-admin-group>summary {gap:10px}
+#editor .branch-admin-group>summary .index {min-width:43px;width:auto;margin-right:4px;font-variant-numeric:tabular-nums}
+.branch-admin-body {display:grid;gap:19px}
+.branch-admin-section {padding:14px;border:1px solid var(--line);border-radius:11px;min-width:0}
+.branch-admin-section>h3 {margin:0 0 5px;color:var(--ink);font:700 18px/1.4 system-ui,sans-serif}
+.branch-admin-section small,.branch-admin-subsection small {font:500 12px/1.5 system-ui,sans-serif;color:var(--muted)}
+.branch-admin .helper {line-height:1.55;margin:5px 0 10px}
+#editor .branch-admin-card {padding:0;margin:9px 0;background:var(--surface);border:1px solid var(--line);border-radius:9px}
+#editor .branch-admin-card>summary {
+ display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;
+ gap:5px 10px;padding:11px 12px;background:var(--soft);border-radius:8px
+}
+#editor .branch-admin-card[open]>summary {border-radius:8px 8px 0 0}
+#editor .branch-admin :is(.branch-admin-card,.branch-admin-subsection)>summary:after {
+ content:'';width:6px;height:6px;margin:0 3px 3px auto;flex:none;
+ border:solid var(--green);border-width:0 1.5px 1.5px 0;transform:rotate(45deg)
+}
+#editor .branch-admin :is(.branch-admin-card,.branch-admin-subsection)[open]>summary:after {transform:rotate(225deg);margin-bottom:-2px}
+.branch-admin-number {padding:3px 6px;border:1px solid var(--line-strong);border-radius:5px;color:var(--green);white-space:nowrap;font:700 11px/1.4 system-ui,sans-serif}
+.branch-admin-primary {background:var(--green);color:#fff;border-color:transparent}
+.branch-admin-summary-text {min-width:0;overflow-wrap:anywhere}
+.branch-admin-summary-text strong {display:block;color:var(--ink);font-size:15px;line-height:1.45}
+.branch-admin-summary-text small {display:block;margin-top:2px}
+.branch-admin-state {font-size:11px;color:var(--muted);white-space:nowrap}
+.branch-admin-card-body {padding:12px;display:grid;gap:12px}
+.branch-admin-card-body>button,.branch-add,.decision-link-stack>button {justify-self:start}
+.branch-admin .branch-check-main {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
+.branch-admin label {color:var(--ink);font-size:13px;font-weight:650;line-height:1.45}
+.branch-admin label :is(input,textarea,select) {font-weight:400}
+.branch-admin .check-label {font-size:12px;color:var(--muted);font-weight:500}
+.branch-admin .branch-check-main .check-label {grid-column:auto;align-self:end;min-height:40px;white-space:nowrap}
+.branch-materials {display:grid;gap:8px;background:var(--soft);padding:11px;border-radius:8px;min-width:0}
+.branch-materials h4 {margin:0;color:var(--green);font-size:14px}
+.decision-link-stack {display:grid;gap:8px}
+.decision-link-row {min-width:0;border:1px solid var(--line);background:var(--surface);border-radius:7px;padding:9px}
+.decision-link-row>strong {display:block;font-size:12px;color:var(--green);margin-bottom:7px}
+#editor .decision-link-fields {grid-template-columns:minmax(110px,1fr) minmax(0,2fr);gap:8px}
+.decision-link-row>button {margin-top:8px}
+.branch-admin-subsection {padding:0 10px;border:1px solid var(--line);border-radius:8px;margin:8px 0;min-width:0}
+#editor .branch-admin-subsection>summary {gap:8px;padding:10px 0;color:var(--green);font-size:13px;font-weight:700}
+.branch-admin-subsection[open] {padding-bottom:10px}
+.branch-admin-subsection .branch-node-choices {padding-bottom:2px}
+.branch-admin-stops {list-style:none;padding:0;margin:0;display:grid;gap:5px}
+.branch-admin-stops li {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px;overflow-wrap:anywhere}
+.branch-admin-stops time {font-size:12px;font-weight:700;color:var(--green);margin-right:6px}
+.branch-admin-stops button {flex:none}
+.branch-admin-settings {margin:0}
+@media(max-width:500px){
+ .branch-admin-body {gap:12px}
+ #editor .branch-admin-group>summary {padding:11px}
+ #editor .branch-admin-group>.item-body {padding:10px}
+ .branch-admin-section {padding:10px}
+ #editor .branch-admin-card>summary {padding:9px 8px;gap:5px 6px}
+ .branch-admin-card-body {padding:9px}
+ #editor .decision-link-fields,.branch-admin .branch-check-main {grid-template-columns:1fr}
+ .branch-admin .branch-check-main .check-label {min-height:30px}
+}
+
+.branch-check-materials {margin:0;background:var(--soft)}
+.branch-check-materials>label {margin-bottom:8px}
+.branch-option-editor>.branch-admin-card-body>.form-grid {grid-template-columns:1fr}

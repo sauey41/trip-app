@@ -45,3 +45,5 @@
 .branch-sources>div,.decision-item-links {display:flex;flex-wrap:wrap;gap:7px}
 .decision-item-links {margin:5px 0 4px 29px}
 .decision-item-links>a {display:inline-flex;align-items:center;gap:6px;min-height:36px;max-width:100%;padding:4px 8px;border:1px solid var(--line);border-radius:6px;color:var(--green);background:var(--surface);font-size:13px;font-weight:600;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
+
+.branch-content .decision-item-note{margin:3px 0 4px 29px;font-size:13px;line-height:1.55;color:var(--muted);white-space:pre-line;overflow-wrap:anywhere}

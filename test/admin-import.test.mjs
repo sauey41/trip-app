@@ -29,6 +29,10 @@ test('actual downloadable template matches the displayed itinerary modules',()=>
  assert.deepEqual(b.routeGroups[0].options[1].stopIds,[]);
  assert.equal(a.routeGroups[0].preparations.length,1);
  assert.deepEqual(a.routeGroups[0].preparations[0].decisionLinks,[{title:'天气预报（示例链接）',url:'https://example.com/weather'}]);
+ const withNote=previewTemplate(example.replace('确认项参考：天气预报（示例链接）｜https://example.com/weather','确认提示：看不清实时画面就选室内方案。'));
+ const check=withNote.trip.days[0].routeGroups[0].preparations[0];
+ assert.equal(check.detail,'看不清实时画面就选室内方案。');
+ assert.equal(check.decisionLinks,undefined);
  assert.match(b.stops[0].mapLink,/google/);assert.match(b.stops[0].url,/jrhokkaido/);
  assert.equal(trip.tickets[0].endDate,'2027-01-17');
  assert.equal(trip.bookings[0].visibility,'private');
