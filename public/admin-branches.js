@@ -38,7 +38,7 @@ function checkEditor(group,path,field){
      ${decisionLinkEditor(p,links,field)}
     </details>
     <button type="button" class="small danger" data-action="remove-prep" data-path="${path}" data-index="${index}">删除确认项</button>
-   </div>
+   <div class="item-close-row"><button type="button" class="small" data-collapse-edit>收起 ↑</button></div></div>
   </details>`;
  }).join('')}
  <button type="button" class="small branch-add" data-action="add-branch-check" data-path="${path}">＋ 添加确认项</button>
@@ -65,7 +65,7 @@ function optionEditor(day,group,path,option,index,assigned,field){
    </details>
   </div>
   ${group.options.length>2?`<button type="button" class="small danger" data-action="remove-route-option" data-path="${path}" data-index="${index}">移除此方案</button>`:''}
- </div></details>`;
+ <div class="item-close-row"><button type="button" class="small" data-collapse-edit>收起 ↑</button></div></div></details>`;
 }
 
 function noteField(path,part,label,value,example){
@@ -101,12 +101,13 @@ export function branchEditor(day,dayIndex,field){
      <summary>分支设置 <small>标题、时间和采用状态</small></summary>
      <div class="form-grid">${field(p+'.title','这段选择叫什么')}${field(p+'.time','几点作决定','time')}
       ${noteField(p+'.mergeNote','timing','什么情况下开始作决定（可选）',timing,'例如取车后、离开机场前。')}
+      ${group.timeLabel!==undefined?field(p+'.timeLabel','前台显示的时间说明'):''}
       <label>选择方式<select data-path="${p}.kind"><option value="choice" ${group.kind==='choice'?'selected':''}>从几个方案中选一个</option><option value="optional" ${group.kind==='optional'?'selected':''}>这段行程可以跳过</option></select></label>
       <label class="full">前台已采用的方案<select data-path="${p}.selectedOptionId"><option value="">留给同行者选择</option>${group.options.map(o=>`<option value="${esc(o.id)}" ${o.id===group.selectedOptionId?'selected':''}>${esc(o.title)}</option>`).join('')}</select></label>
      </div>
      <p class="helper">在这里选定并保存，会切换所有同行者看到的路线。</p>
      <button type="button" class="small danger" data-action="remove-route-group" data-path="${base}" data-index="${index}">取消分组，站点回到共同安排</button>
     </details>
-   </div></details>`;
+   <div class="item-close-row"><button type="button" class="small" data-collapse-edit>收起 ↑</button></div></div></details>`;
  }).join('')}</section>`;
 }

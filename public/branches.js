@@ -53,9 +53,13 @@ export function pruneRouteGroups(day){
  day.routeGroups=routeGroups(day).map(group=>({...group,options:group.options.map(option=>({...option,stopIds:option.stopIds.filter(id=>ids.has(id))}))})).filter(group=>group.options.some(option=>option.stopIds.length));
 }
 export function copyDayWithBranches(day,uid){
- const copy=structuredClone(day),ids=new Map();copy.id=uid();
+ const copy=structuredClone(day),ids=new Map(),optionIds=new Map();copy.id=uid();
  for(const stop of copy.stops){const old=stop.id;stop.id=uid();ids.set(old,stop.id);stop.progress='upcoming';stop.progressUpdatedAt='';stop.progressUpdatedBy='';if(stop.status==='done')stop.status='planned';for(const p of stop.preparations||[]){p.id=uid();p.done=false;}for(const e of stop.extensions||[])e.id=uid();}
- for(const group of routeGroups(copy)){group.id=uid();for(const p of group.preparations||[]){p.id=uid();p.done=false;}group.selectedOptionId='';group.choiceUpdatedAt='';group.choiceUpdatedBy='';group.choiceLog=[];for(const option of group.options){option.id=uid();option.stopIds=option.stopIds.map(id=>ids.get(id));}}
+ for(const group of routeGroups(copy)){group.id=uid();for(const p of group.preparations||[]){p.id=uid();p.done=false;}group.selectedOptionId='';group.choiceUpdatedAt='';group.choiceUpdatedBy='';group.choiceLog=[];for(const option of group.options){const old=option.id;option.id=uid();optionIds.set(old,option.id);option.stopIds=option.stopIds.map(id=>ids.get(id));}}
+ for(const stop of copy.stops){
+  if(stop.timing?.variant&&optionIds.has(stop.timing.variant.optionId))stop.timing.variant.optionId=optionIds.get(stop.timing.variant.optionId);
+  for(const route of stop.timing?.routes||[])if(ids.has(route.fromStopId))route.fromStopId=ids.get(route.fromStopId);
+ }
  return copy;
 }
 

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {stopTimeText} from '../public/schedule.js';
 import {legInfo, travelMode, durationFrom, estimatedPairs, illustration} from '../public/journey.js';
 
 test('travel durations distinguish a flight, a partial walk and a scheduled visit',()=>{
@@ -45,4 +46,13 @@ test('transport to a ropeway is distinct from boarding it',()=>{
  assert.equal(travelMode('从缆车下站步行返回停车场。'),'步行');
  assert.equal(legInfo(base,{location:'姿见站',transport:'乘旭岳缆车上行，单程约10分钟。'}).url,'');
  assert.equal(legInfo(base,{location:'姿见站',transport:'站旁步行观景。',noAutoNavigation:true}).url,'');
+});
+
+test('actual times adjust plan ranges without moving a fixed appointment',()=>{
+ const lunch={timing:{label:'午餐参考',anchor:'morning',offsets:[45,60,75,90],variant:{optionId:'early',label:'可提前午餐',offsets:[15,25,45,55]}}};
+ const morning={routeGroups:[{selectedOptionId:'early'}]};
+ assert.equal(stopTimeText(lunch,morning,{}),'可提前午餐');
+ assert.equal(stopTimeText(lunch,morning,{morning:'12:00'}),'预计 12:15–12:25 到 · 12:45–12:55 结束');
+ assert.equal(stopTimeText({timing:{label:'看景',anchor:'lunch',offsets:[20,25,40,45],deadline:'16:00'}},morning,{lunch:'15:45'}),'时间不足 · 建议跳过本站');
+ assert.equal(stopTimeText({time:'18:00'},morning,{lunch:'16:00'}),'18:00');
 });

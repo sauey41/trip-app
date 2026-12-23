@@ -109,8 +109,10 @@ function publishedLeg(from,to,mode){
  }
 }
 export function legInfo(previous,stop){
- const text=stop.transport||'';
- const mode=stop.kind==='flight'?'飞机':travelMode(text);
+ const related=stop.timing?.routes;
+ const chosenRoute=related?.find(row=>row.fromStopId===previous?.id);
+ const text=chosenRoute?.transport||stop.transport||'';
+ const mode=stop.kind==='flight'?'飞机':travelMode(text)||(/上行缆车|下行缆车/.test(stop.title)?'缆车':'');
  const duration=durationFrom(text);
  const onsite=same(previous,stop)&&!mode&&!duration;
  if(onsite)return {mode:'同一地点',duration:'',url:''};
@@ -120,7 +122,7 @@ export function legInfo(previous,stop){
  const displayMode=estimated?saved.mode:mode;
  const from=locationOf(previous),to=locationOf(stop);
  let url='';
- if(from&&to&&from!==to&&!stop.noAutoNavigation&&!/飞机|缆车|乘船/.test(displayMode)&&!/[待定／→]/.test(from+to)){
+ if((!related||chosenRoute)&&from&&to&&from!==to&&!stop.noAutoNavigation&&!/飞机|缆车|乘船/.test(displayMode)&&!/[待定／→]/.test(from+to)){
   const params=new URLSearchParams({api:'1',origin:from,destination:to});
   const method=({步行:'walking',自驾:'driving',打车:'driving',巴士:'transit',列车:'transit',地铁:'transit'})[displayMode];
   if(method)params.set('travelmode',method);
@@ -139,7 +141,7 @@ export function legInfo(previous,stop){
  if(estimated)timing='AI 估算 '+saved.minutes+' 分钟';
  if(reference)timing=reference.time;
  if(duration)timing=(/往返约/.test(text)?'往返约 ':'约 ')+duration;
- return {mode:displayMode||'前往下一站',duration:timing,url,reference};
+ return {mode:displayMode||'前往下一站',duration:related&&!chosenRoute?'随上午方案':timing,url,reference};
 }
 const travelPaths={
  飞机:'M22 2 15 22 11 13 2 9 22 2ZM11 13 22 2',

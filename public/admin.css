@@ -178,3 +178,7 @@ aside nav,.day-strip{scrollbar-width:thin}.item summary strong{overflow-wrap:any
 .stop-link-editor .form-grid {grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
 .stop-link-editor>button {margin-top:8px}
 @media(max-width:540px){.stop-link-editor .form-grid {grid-template-columns:1fr}}
+
+.item-close-row {display:flex;justify-content:flex-end;gap:8px;border-top:1px solid var(--line);padding-top:10px;margin-top:12px}
+.item-close-row button {min-height:36px}
+#editor details:has([data-collapse-edit]) {scroll-margin-top:90px}

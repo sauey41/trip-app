@@ -12,6 +12,7 @@ function matchIndex(items,incoming,allowSameTime){
 }
 function keepChildState(existing,incoming){
  incoming.id=existing.id;
+ if(!incoming.timing&&existing.timing)incoming.timing=clone(existing.timing);
  if(incoming.resourceLabels===undefined&&existing.resourceLabels)incoming.resourceLabels=clone(existing.resourceLabels);
  if(incoming.noAutoNavigation===undefined&&existing.noAutoNavigation)incoming.noAutoNavigation=true;
  if(incoming.hiddenResources===undefined&&existing.hiddenResources)incoming.hiddenResources=clone(existing.hiddenResources);

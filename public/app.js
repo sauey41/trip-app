@@ -11,6 +11,7 @@ import {ownsRecord,recordVisibilityLabel} from './record-privacy.js';
 import {applyTripTheme} from './theme.js';
 import {activeStops,timelineItems} from './branches.js';
 import {branchCard} from './branch-view.js';
+import {stopTimeText} from './schedule.js';
 import {legRow,estimatedPairs} from './journey.js';
 import {createPlanner,createTripStarter,placeThumb,navigationUrl,restoreThumbnail} from './planner.js';
 import {mountAtlas} from './live-map.js';
@@ -130,6 +131,42 @@ function repositionResourceMenu(){
 }
 window.addEventListener('resize',repositionResourceMenu);
 window.addEventListener('scroll',repositionResourceMenu,{passive:true});
+const localScheduleValues=new Map(),openSchedule=new Set();
+const scheduleKey=day=>tripId+'|'+day?.id;
+function scheduleValues(day){
+ const key=scheduleKey(day);
+ if(!localScheduleValues.has(key)){
+  let values={};
+  try{values=JSON.parse(localStorage.getItem('schedule:'+key)||'{}')||{};}catch{}
+  localScheduleValues.set(key,values);
+ }
+ return localScheduleValues.get(key);
+}
+const visibleStopTime=(stop,day)=>stopTimeText(stop,day,scheduleValues(day));
+function scheduleControls(day){
+ if(!day.scheduleInputs?.length)return '';
+ const values=scheduleValues(day);
+ return `<details class="schedule-adjust" data-schedule-key="${esc(scheduleKey(day))}" ${openSchedule.has(scheduleKey(day))?'open':''}><summary>按实际时间推算</summary><p>可只填写已知时间。结果仅在本机显示，晚餐预约时间保持固定。</p>
+ ${day.scheduleInputs.map(row=>`<label>${esc(row.title)}<input type="time" data-schedule-input="${esc(row.key)}" value="${esc(values[row.key]||'')}"></label>`).join('')}</details>`;
+}
+content.addEventListener('toggle',event=>{
+ const section=event.target,key=section.dataset?.scheduleKey;
+ if(!key||!section.isConnected)return;
+ if(section.open)openSchedule.add(key);else openSchedule.delete(key);
+},true);
+content.addEventListener('input',event=>{
+ const key=event.target.dataset.scheduleInput;
+ if(!key)return;
+ const day=trip.days[selected],values=scheduleValues(day);
+ if(!day.scheduleInputs?.some(row=>row.key===key))return;
+ values[key]=event.target.value;
+ try{localStorage.setItem('schedule:'+tripId+'|'+day.id,JSON.stringify(values));}catch{}
+ const byId=new Map(day.stops.map(stop=>[stop.id,stop]));
+ for(const slot of content.querySelectorAll('[data-schedule-time]')){
+  const stop=byId.get(slot.dataset.scheduleTime);
+  if(stop)slot.textContent=visibleStopTime(stop,day);
+ }
+});
 function stopCard(s,index,stops,preview=false,previous=stops[index-1]){
  const progress=s.progress??(s.status==='done'?'completed':'upcoming');
  const updated=s.progressUpdatedAt?new Date(s.progressUpdatedAt).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'';
@@ -151,7 +188,7 @@ function stopCard(s,index,stops,preview=false,previous=stops[index-1]){
   ${s.source?`<small class="source">${esc(s.source)}</small>`:''}`.trim();
  const control=editable?`<select class="journey-status" data-stop-progress="${esc(s.id)}" aria-label="${esc(s.title)}的行程进度">${['upcoming','completed','incomplete'].map(value=>`<option value="${value}" ${value===progress?'selected':''}>${labels[value]}</option>`).join('')}</select>`:
   `<span class="journey-status">${preview?'备选':labels[progress]}</span>`;
- const time=s.time?[s.time,s.endTime].filter(Boolean).join(' – '):s.endTime?'截至 '+s.endTime:'时间待定';
+ const time=visibleStopTime(s,trip.days[selected]);
  const tag=s.status==='confirmed'||(!preview&&s.status==='optional')?labels[s.status]:'';
  const hasDetails=brief||detail||actions;
  const foldLabel=folded?'展开详情':'收起';
@@ -160,7 +197,7 @@ function stopCard(s,index,stops,preview=false,previous=stops[index-1]){
   <div class="journey-top">
    ${placeThumb(s,staticMapKey,{city:trip.days[selected].city})}
    <div class="journey-name">
-    <div class="journey-meta"><strong>${esc(time)}</strong>${control}${foldButton}</div>
+    <div class="journey-meta"><strong ${s.timing?`data-schedule-time="${esc(s.id)}"`:''}>${esc(time)}</strong>${control}${foldButton}</div>
     <h3>${titleHtml(s.title)}</h3>
     ${brief?summaryLine:''}
     ${tag||updated?`<small>${esc([tag,updated?'更新于 '+updated+(s.progressUpdatedBy==='ai'?' · AI':''):''].filter(Boolean).join(' · '))}</small>`:''}
@@ -181,7 +218,7 @@ function itinerary(d,weekday){
  });
  const theme=d.theme.replace(/（DAY\s*\d+）|^DAY\s*\d+\s*/ig,'').trim();
  const folded=active.length>0&&active.every(s=>collapsedStops.has(s.id));
- const navigation=active.map((s,i)=>`<button type="button" data-jump="${esc(s.id)}"><b>${esc(s.time)||'待定'}</b><span>${esc(s.title.replace(/（[^（）]+）$/,'')||s.title)}</span></button>`).join('');
+ const navigation=active.map((s,i)=>`<button type="button" data-jump="${esc(s.id)}"><b>${s.timing?'弹性':esc(s.time)||'待定'}</b><span>${esc(s.title.replace(/（[^（）]+）$/,'')||s.title)}</span></button>`).join('');
  return `<div class="day-layout"><aside class="day-info">
   <div class="day-label">DAY ${String(selected+1).padStart(2,'0')} <span>${esc(weekday)}</span>
    ${active.length?'<button type="button" data-day-fold="'+(folded?'expand':'fold')+'">'+(folded?'展开全部':'精简浏览')+'</button>':''}</div>
@@ -189,6 +226,7 @@ function itinerary(d,weekday){
   <div class="weather" aria-live="polite">查询天气…</div>
   ${theme&&theme!==d.city?`<p class="day-theme">${esc(theme)}</p>`:''}
   ${d.intro?`<p class="day-intro">${readable(d.intro)}</p>`:''}
+  ${scheduleControls(d)}
   <div class="day-meter"><span>已完成 ${done} / ${active.length} 站</span>
    ${active.length?'<button type="button" data-route-overview>查看路线图 ↗</button>':''}</div>
   <progress value="${done}" max="${active.length||1}" aria-label="今日进度"></progress>
@@ -216,7 +254,7 @@ function dailyMap(day){
   return (i?legRow(stops[i-1],s,{editable:canEdit()}):'')+`<div class="atlas-place${s===next?' atlas-next':''}">
    <button type="button" data-atlas-jump="${esc(s.id)}">
     <b>${i+1}</b>${placeThumb(s,staticMapKey,{city:day.city})}
-    <span><small>${esc(s.time)||'待定'} · ${esc(status)}</small>${esc(s.title)}<small data-distance></small></span>
+    <span><small>${esc(visibleStopTime(s,day))} · ${esc(status)}</small>${esc(s.title)}<small data-distance></small></span>
    </button><div class="atlas-links"><button type="button" hidden data-map-pin aria-label="在地图查看第${i+1}站">看位置</button>${href?stopLink(href,'导航','navigate'):''}</div></div>`;
  });
  return `<div class="atlas-layout"><div class="atlas-side">
