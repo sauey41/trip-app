@@ -5,6 +5,8 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createAi} from '../lib/ai.mjs';
 import {previewTemplate} from '../lib/handoff.mjs';
+import {stopResourceRows,writeStopResourceRows} from '../public/reading.js';
+import {validateTrip} from '../lib/model.mjs';
 import {applyTaggedSections} from '../lib/tagged-sections.mjs';
 import {emptyTrip} from '../lib/model.mjs';
 import {example,snippet,localSource,inspectTrip} from '../public/import-guide.js';
@@ -131,4 +133,23 @@ test('template retains primary and secondary maps and keeps subgroup navigation 
  assert.match(park.extensions[0].body,/query=south-gate/);
  assert.match(park.extensions[0].body,/沿湖寻找/);
  assert.equal(park.preparations[0].title,'带相机');
+});
+
+test('editing resource rows keeps their names and leaves other modules alone',()=>{
+ const {trip}=previewTemplate(example);
+ const stop=trip.days[0].stops[0];
+ stop.mapLink='https://www.google.com/maps/search/?api=1&query=terminal';
+ stop.url='https://example.com/first';
+ stop.extensions.push({id:'extra-fixture-link',title:'更多参考链接',body:'https://example.com/second'});
+ const rows=stopResourceRows(stop,'reference');
+ assert.equal(rows.length,2);
+ rows[1].title='备用资料';
+ writeStopResourceRows(stop,'reference',rows,()=>{throw Error('Preserve existing link block');});
+ const saved=validateTrip(trip).days[0].stops[0];
+ assert.equal(saved.mapLink,stop.mapLink);
+ assert.deepEqual(stopResourceRows(saved,'reference'),rows);
+ writeStopResourceRows(saved,'reference',[rows[1]],()=>{throw Error('No extra links left');});
+ assert.equal(saved.url,'https://example.com/second');
+ assert.equal(saved.extensions.some(e=>e.title==='更多参考链接'),false);
+ assert.equal(stopResourceRows(saved,'reference')[0].title,'备用资料');
 });

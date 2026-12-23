@@ -1,5 +1,5 @@
-import {esc,safeUrl} from './shared.js';
-import {placeFromLink} from './place-links.js';
+import {esc,mapUrl,safeUrl} from './shared.js';
+import {googlePlaceLink,placeFromLink} from './place-links.js';
 
 const terms=/(?:[A-Z0-9]{2,}(?:-[A-Z0-9]{2,})+)|(?:「[^「」\n]{2,28}」)|(?:[A-Z0-9]{2}\s?\d{2,4}(?:\s*[／/]\s*(?:[A-Z]{3,}\s+)?[A-Z0-9]{2}\s?\d{2,4})+)|(?:[A-Za-z][A-Za-z0-9'’-]*(?:[ \t]+[A-Za-z][A-Za-z0-9'’-]*)*)|(?:\b[A-Z0-9]+(?:-[A-Z0-9]+)+\b)|(?:\d{1,2}\s*月\s*\d{1,2}\s*[日号])|(?:\d{1,2}:\d{2}(?:[–—-]\d{1,2}:\d{2})?)|(?:\d{5,})/g;
 export function readable(value){
@@ -27,4 +27,41 @@ export function linkName(value,map,place=''){
  try{key=decodeURIComponent(key);}catch{}
  if(u.hostname==='tabelog.com')return (place.split('（')[0]||'餐厅')+'餐饮资料';
  return sources.find(([k])=>key.includes(k))?.[1]||u.hostname.replace(/^www\./,'');
+}
+
+export const resourceBuckets=Object.freeze({map:'更多地图导航',reference:'更多参考链接'});
+export const isResourceBucket=title=>Object.values(resourceBuckets).includes(title);
+export const cleanResourceUrl=(value,key)=>key==='map'?googlePlaceLink(value):safeUrl(value);
+
+export function stopResourceRows(stop,key){
+ const map=key==='map',primary=map?stop.mapLink:stop.url;
+ const extras=(stop.extensions||[]).filter(e=>e.title===resourceBuckets[key]).flatMap(e=>
+  e.body.split('\n').map(line=>line.replace(/^(地图链接|参考链接)[：:]\s*/,'')));
+ const urls=[...new Set([primary,...extras].map(u=>cleanResourceUrl(u,key)).filter(Boolean))];
+ const names=new Map((stop.resourceLabels||[]).filter(item=>item.type===key).map(item=>[item.url,item.title]));
+ return urls.map(url=>({url,title:names.get(url)||linkName(url,map,stop.title)}));
+}
+
+export function automaticStopMap(stop){
+ return stop.location&&!stop.noAutoNavigation?mapUrl(stop.location):'';
+}
+
+export function writeStopResourceRows(stop,key,rows,allocateId){
+ const map=key==='map',category=map?'地图导航':'参考链接',urls=new Set();
+ const checked=rows.map(({title,url})=>{
+  const href=cleanResourceUrl(url.trim(),key),name=title.trim();
+  if(!href)throw new Error(map?'请填写有效的 Google 地图分享链接。':'请填写有效的 HTTP 或 HTTPS 网址。');
+  if(urls.has(href))throw new Error(category+'中有重复的网址。');
+  if(name.length>180)throw new Error('链接名称不能超过 180 字。');
+  urls.add(href);
+  return {url:href,title:name};
+ });
+ stop[map?'mapLink':'url']=checked[0]?.url||'';
+ const previous=(stop.extensions||[]).find(e=>e.title===resourceBuckets[key]);
+ stop.extensions=(stop.extensions||[]).filter(e=>e.title!==resourceBuckets[key]);
+ if(checked.length>1)stop.extensions.push({id:previous?.id||allocateId(),title:resourceBuckets[key],
+  body:checked.slice(1).map(row=>(map?'地图链接：':'')+row.url).join('\n')});
+ const labels=[...(stop.resourceLabels||[]).filter(item=>item.type!==key),...checked.filter(row=>row.title).map(row=>({...row,type:key}))];
+ if(labels.length)stop.resourceLabels=labels;
+ else delete stop.resourceLabels;
 }

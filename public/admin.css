@@ -170,3 +170,11 @@ aside nav,.day-strip{scrollbar-width:thin}.item summary strong{overflow-wrap:any
 #editor .stop-resource>details>summary {display:inline-flex;min-height:34px;padding:6px 0;color:var(--green);font-size:13px;font-weight:600}
 .stop-resource>details>label {margin:5px 0 8px}
 .stop-resource .photo-editor-grid:empty {display:none}
+
+.stop-link-list {display:grid;gap:8px;padding-bottom:4px}
+.stop-link-list>button {justify-self:start}
+.stop-link-editor {padding:9px;border:1px solid var(--line);border-radius:7px;background:var(--soft)}
+.stop-link-editor>strong {display:block;color:var(--ink);font-size:13px;margin-bottom:6px}
+.stop-link-editor .form-grid {grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
+.stop-link-editor>button {margin-top:8px}
+@media(max-width:540px){.stop-link-editor .form-grid {grid-template-columns:1fr}}

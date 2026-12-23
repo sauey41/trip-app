@@ -12,6 +12,8 @@ function matchIndex(items,incoming,allowSameTime){
 }
 function keepChildState(existing,incoming){
  incoming.id=existing.id;
+ if(incoming.resourceLabels===undefined&&existing.resourceLabels)incoming.resourceLabels=clone(existing.resourceLabels);
+ if(incoming.noAutoNavigation===undefined&&existing.noAutoNavigation)incoming.noAutoNavigation=true;
  if(incoming.hiddenResources===undefined&&existing.hiddenResources)incoming.hiddenResources=clone(existing.hiddenResources);
  incoming.progress=existing.progress??(existing.status==='done'?'completed':'upcoming');
  incoming.progressUpdatedAt=existing.progressUpdatedAt||'';

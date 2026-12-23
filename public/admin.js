@@ -1,3 +1,4 @@
+import {isResourceBucket,stopResourceRows,automaticStopMap,writeStopResourceRows} from './reading.js';
 import {importGuide,guideAction,previewDetails,localSource,hasHeader,inspectionPanel} from './import-guide.js';
 import {googlePlaceLink} from './place-links.js';
 import {activeStops,branchNoteParts} from './branches.js';
@@ -88,6 +89,34 @@ function field(path,label,type='text',options){const value=get(path);const full=
 function tools(path,index,length){return `<div class="toolbar"><button class="small" data-action="up" data-path="${path}" data-index="${index}" ${index===0?'disabled':''}>↑ 上移</button><button class="small" data-action="down" data-path="${path}" data-index="${index}" ${index===length-1?'disabled':''}>↓ 下移</button><button class="small" data-action="copy" data-path="${path}" data-index="${index}">复制</button><button class="small danger" data-action="remove" data-path="${path}" data-index="${index}">删除</button></div>`;}
 function attachment(path){const a=get(path).attachment;return `<div class="attachment">${a?`<button type="button" class="small" data-preview="${esc(a.id)}" data-name="${esc(a.name)}">预览：${esc(a.name)}</button><button class="small" data-action="detach" data-path="${path}">移除关联</button>`:'<span class="muted">暂无附件，前台将显示文字信息。</span>'}<button class="small" data-action="upload" data-path="${path}">上传 PDF / 图片</button><span class="helper">最大 12 MB；上传后请保存。</span></div>`;}
 function shopEditor(path,stop){return stop.layout==='area'?`<h3>逛店顺序</h3><p class="helper">按前台展示顺序编辑；每家店可分别填写地图搜索地点。</p>${(stop.shops||[]).map((shop,i)=>`<div class="shop-editor">${field(path+'.shops.'+i+'.name','店铺名称')}${field(path+'.shops.'+i+'.tag','标记（补货 / 可选）')}${field(path+'.shops.'+i+'.detail','店铺说明','textarea')}${field(path+'.shops.'+i+'.location','店铺地图搜索地点')}<div class="shop-editor-actions"><button type="button" class="small" data-action="up-shop" data-path="${path}" data-index="${i}" ${i===0?'disabled':''}>↑ 上移</button><button type="button" class="small" data-action="down-shop" data-path="${path}" data-index="${i}" ${i===(stop.shops||[]).length-1?'disabled':''}>↓ 下移</button><button type="button" class="small danger" data-action="remove-shop" data-path="${path}" data-index="${i}">删除店铺</button></div></div>`).join('')}<button type="button" class="small" data-action="add-shop" data-path="${path}">＋ 增加店铺</button>`:'';}
+const managedStopLinks=(stop,key)=>stop.linkEdits?.[key]??stopResourceRows(stop,key);
+
+function stopLinkEditor(path,stop,key,rows){
+ const map=key==='map';
+ return `<div class="stop-link-list">${rows.map((row,index)=>{
+  const attr=`data-stop-link-path="${path}" data-resource-key="${key}" data-link-row="${index}"`;
+  return `<section class="stop-link-editor"><strong>链接 ${index+1}</strong><div class="form-grid">
+   <label>前台显示名称<input ${attr} data-link-field="title" maxlength="180" value="${esc(row.title)}" placeholder="留空时自动识别"></label>
+   <label>网址<input ${attr} data-link-field="url" type="url" maxlength="2048" value="${esc(row.url)}" placeholder="${map?'粘贴 Google 地图分享链接':'粘贴网页地址'}"></label>
+   </div><button type="button" class="small danger" data-action="remove-stop-link" data-resource="${key}" data-path="${path}" data-index="${index}">移除此链接</button></section>`;
+ }).join('')||'<p class="helper">还没有单独添加的链接。</p>'}
+ <button type="button" class="small" data-action="add-stop-link" data-resource="${key}" data-path="${path}">＋ 添加链接</button>
+ ${map&&!rows.length&&stop.location?`<label class="check-label"><input type="checkbox" data-auto-navigation="${path}" ${stop.noAutoNavigation?'':'checked'}> 允许用导航点自动生成地图链接</label>`:''}
+ </div>`;
+}
+
+function tripWithLinkChanges(input){
+ if(!input.days.some(day=>day.stops.some(stop=>stop.linkEdits)))return input;
+ const updated=structuredClone(input);
+ for(const day of updated.days)for(const stop of day.stops){
+  if(!stop.linkEdits)continue;
+  try{
+   for(const [key,rows] of Object.entries(stop.linkEdits))writeStopResourceRows(stop,key,rows,uid);
+  }catch(error){throw new Error('「'+stop.title+'」 '+error.message);}
+  delete stop.linkEdits;
+ }
+ return updated;
+}
 function stopResources(path,stop){
  const photos=stop.photos||[];
  const photoFields=`<p class="helper">可上传 PNG / JPG。图片会向同行者共享。票券或订单请上传到对应的私人资料。</p>
@@ -95,24 +124,24 @@ function stopResources(path,stop){
  <details data-id="${esc(stop.id)}-caption-${i}"><summary>编辑图片说明</summary><label>图片说明<input data-path="${path}.photos.${i}.caption" value="${esc(p.caption||'')}"></label></details>
  <button type="button" class="small danger" data-action="remove-photo" data-path="${path}" data-index="${i}">移除这张图片</button></div>`).join('')}</div>
  <button type="button" class="small" data-action="upload-photo" data-path="${path}">＋ 上传图片</button>`;
+ const references=managedStopLinks(stop,'reference'),maps=managedStopLinks(stop,'map');
  const modules=[
   ['photos','图片参考',photos.length?`已上传 ${photos.length} 张`:'无上传图片','管理图片',photoFields],
-  ['reference','参考链接',stop.url||stop.extensions?.some(e=>e.title==='更多参考链接')?'有链接':'未填写链接','编辑参考链接',field(path+'.url','网址','url')],
-  ['map','地图导航',stop.mapLink||stop.location?'有地图地址或导航点':'未填写导航点','编辑地图链接',
-   field(path+'.mapLink','Google 地图分享链接','url')+'<p class="helper">没有分享链接时可用上面的导航点。移除按钮后，地名和路线仍保留。</p>']
+  ['reference','参考链接',`${references.length} 条链接`,'编辑参考链接',stopLinkEditor(path,stop,'reference',references)],
+  ['map','地图导航',maps.length?`${maps.length} 条链接`:automaticStopMap(stop)?'由导航点生成':'0 条链接','编辑地图链接',stopLinkEditor(path,stop,'map',maps)]
  ];
  return `<section class="stop-resources"><h3>前台辅助按钮</h3><p class="helper">按需要独立移除或恢复，点击右上角「保存修改」后生效。</p>
  ${modules.map(([key,title,summary,editorLabel,fields])=>{
   const visible=showsResource(stop,key);
   return `<section class="stop-resource" data-resource="${key}">
-   <header><div><h4>${title}</h4><span>${visible?summary:'前台已移除'}</span></div>
+   <header><div><h4>${title}</h4><span>${visible?summary:'前台已移除 · '+summary}</span></div>
     <button type="button" class="small ${visible?'danger':''}" aria-label="${visible?'移除':'恢复'}${title}"
      data-action="toggle-stop-resource" data-resource="${key}" data-path="${path}">${visible?'移除入口':'恢复显示'}</button></header>
-   ${visible?`<details data-id="${esc(stop.id)}-resource-${key}"><summary>${editorLabel}</summary>${fields}</details>`:''}
+   ${(visible||key!=='photos')?`<details data-id="${esc(stop.id)}-resource-${key}"><summary>${editorLabel}</summary>${fields}</details>`:''}
   </section>`;
  }).join('')}</section>`;
 }
-function stopExtras(path,stop){return `<div class="stop-editor-extra full">${shopEditor(path,stop)}<h3>命名扩展</h3><p class="helper">每项在前台单独折叠；例如「交通方案」「参考车次」。</p>${(stop.extensions||[]).map((extension,i)=>`<div class="extension-editor">${field(path+'.extensions.'+i+'.title','折叠标题')}${field(path+'.extensions.'+i+'.body','扩展内容','textarea')}<button type="button" class="small danger" data-action="remove-extension" data-path="${path}" data-index="${i}">删除</button></div>`).join('')}<button type="button" class="small" data-action="add-extension" data-path="${path}">＋ 增加扩展</button><button type="button" class="small" data-action="add-parallel" data-path="${path}">＋ 同时段同行分组</button><h3>准备事项</h3><p class="helper">这条行程的专项准备清单。前台全部勾选后自动折叠。</p>${(stop.preparations||[]).map((p,i)=>`<div class="prep-editor">${field(path+'.preparations.'+i+'.title','准备内容')}${field(path+'.preparations.'+i+'.done','已准备','checkbox')}<button type="button" class="small danger" data-action="remove-prep" data-path="${path}" data-index="${i}">删除</button></div>`).join('')}<button type="button" class="small" data-action="add-prep" data-path="${path}">＋ 增加准备项</button>${stopResources(path,stop)}</div>`;}
+function stopExtras(path,stop){return `<div class="stop-editor-extra full">${shopEditor(path,stop)}<h3>命名扩展</h3><p class="helper">用于折叠展示交通方案、参考车次或其他补充说明。站点的地图和参考链接在下方「前台辅助按钮」管理。</p>${(stop.extensions||[]).map((extension,i)=>isResourceBucket(extension.title)?'':`<div class="extension-editor">${field(path+'.extensions.'+i+'.title','折叠标题')}${field(path+'.extensions.'+i+'.body','扩展内容','textarea')}<button type="button" class="small danger" data-action="remove-extension" data-path="${path}" data-index="${i}">删除</button></div>`).join('')}<button type="button" class="small" data-action="add-extension" data-path="${path}">＋ 增加扩展</button><button type="button" class="small" data-action="add-parallel" data-path="${path}">＋ 同时段同行分组</button><h3>准备事项</h3><p class="helper">这条行程的专项准备清单。前台全部勾选后自动折叠。</p>${(stop.preparations||[]).map((p,i)=>`<div class="prep-editor">${field(path+'.preparations.'+i+'.title','准备内容')}${field(path+'.preparations.'+i+'.done','已准备','checkbox')}<button type="button" class="small danger" data-action="remove-prep" data-path="${path}" data-index="${i}">删除</button></div>`).join('')}<button type="button" class="small" data-action="add-prep" data-path="${path}">＋ 增加准备项</button>${stopResources(path,stop)}</div>`;}
 function recordPrivacy(path,record){const scope=record.visibility||'private',others=participants.filter(u=>u.id!==session.userId);return `<section class="record-privacy full"><h3>资料可见范围</h3><p class="helper">每日行程仍然共享；这份预订、确认号、备注和附件按下方范围展示。新资料默认仅自己可见。</p><label>谁可以查看<select data-path="${path}.visibility">${Object.entries(visibilityLabels).map(([value,label])=>`<option value="${value}" ${value===scope?'selected':''}>${label}</option>`).join('')}</select></label><div class="record-audience" ${scope==='selected'?'':'hidden'}>${others.map(user=>`<label class="check-label"><input type="checkbox" data-record-audience="${path}" value="${esc(user.id)}" ${record.visibleTo?.includes(user.id)?'checked':''}>${esc(accountLabel(user))}</label>`).join('')||'<p class="helper">请先让同行者注册并获得这趟旅行的分享权限，再指定查看成员。</p>'}</div><p class="helper">获得查看授权的同行者不能改动或转授权你的资料。全体同行者也包括以后加入这趟旅行的成员。修改后请保存。</p></section>`;}
 function item(path,index,content,meta=''){const v=get(path)[index],isRecord=['bookings','tickets'].includes(path);if(isRecord&&!ownsRecord(v,session.userId))return `<details class="item shared-record" data-id="${v.id}"><summary><span class="index">${String(index+1).padStart(2,'0')}</span><div><strong>${esc(v.title)}</strong><span class="meta">${esc(meta)} · ${esc(recordOwnerName(v))}分享 · 只读</span></div></summary><div class="item-body"><p class="helper">由${esc(recordOwnerName(v))}上传，${recordVisibilityLabel(v)}。只有上传者可以修改或删除。</p><fieldset disabled class="readonly-record-fields"><div class="form-grid">${content}</div></fieldset>${v.attachment?`<button type="button" data-preview="${esc(v.attachment.id)}" data-name="${esc(v.attachment.name)}">预览附件</button>`:''}</div></details>`;if(isRecord)content+=recordPrivacy(path+'.'+index,v);const transfer=['bookings','tickets'].includes(path)?`<button class="small" data-action="move-record" data-path="${path}" data-index="${index}">移至${path==='bookings'?'票券':'预订'}</button>`:'';return `<details class="item" data-id="${v.id}"><summary><span class="index">${String(index+1).padStart(2,'0')}</span><div><strong>${esc(v.title)}</strong><span class="meta">${esc(meta)}</span></div></summary><div class="item-body"><div class="form-grid">${content}</div>${['bookings','tickets'].includes(path)?attachment(path+'.'+index):''}${tools(path,index,get(path).length)}${transfer}</div></details>`;}
 function renderPartial(){
@@ -168,6 +197,19 @@ editor.addEventListener('input',e=>{const path=e.target.dataset.routeStop;if(!pa
 editor.addEventListener('input',e=>{const path=e.target.dataset.recordAudience;if(!path)return;const record=get(path),members=new Set(record.visibleTo||[]);if(e.target.checked)members.add(e.target.value);else members.delete(e.target.value);record.visibleTo=[...members];markDirty();});
 editor.addEventListener('input',e=>{if(!['theme-mode','theme-preset','theme-color','theme-hex'].includes(e.target.id))return;const settings=normalizeTheme(trip.appearance);if(e.target.id==='theme-mode')settings.mode=e.target.value;if(e.target.id==='theme-preset')settings.preset=e.target.value;if(['theme-color','theme-hex'].includes(e.target.id)){if(!/^#[a-f0-9]{6}$/i.test(e.target.value)){e.target.setCustomValidity('请输入六位 HEX 色值，例如 #326B91');return;}e.target.setCustomValidity('');settings.color=e.target.value.toLowerCase();editor.querySelector('#theme-color').value=settings.color;editor.querySelector('#theme-hex').value=settings.color;}trip.appearance=settings;markDirty();const result=applyTripTheme(trip);editor.querySelector('#theme-preview-name').textContent=result.name;editor.querySelector('#theme-preset-field').hidden=settings.mode!=='preset';editor.querySelector('#theme-custom-field').hidden=settings.mode!=='custom';});
 
+editor.addEventListener('input',event=>{
+ const {stopLinkPath,resourceKey,linkRow,linkField,autoNavigation}=event.target.dataset;
+ if(autoNavigation){
+  const stop=get(autoNavigation);
+  if(event.target.checked)delete stop.noAutoNavigation;else stop.noAutoNavigation=true;
+  markDirty();return;
+ }
+ if(!stopLinkPath)return;
+ const stop=get(stopLinkPath),rows=managedStopLinks(stop,resourceKey);
+ rows[Number(linkRow)][linkField]=event.target.value;
+ (stop.linkEdits??={})[resourceKey]=rows;
+ markDirty();
+});
 function revealEditor(id,path,scroll=true){
  const target=[...editor.querySelectorAll('details[data-id]')].find(el=>el.dataset.id===id);
  if(!target)return;
@@ -342,11 +384,27 @@ editor.addEventListener('click',async e=>{
   if(action==='ai-replace'){if(!await confirmAction('将预览填入当前编辑区？保存后会替换原有日程、节点图片与进度，保留原有预订和票券。'))return;const records=mergeTrips({...trip,days:[]},{...aiPreview.trip,days:[]},session.userId||'legacy-owner');
    trip={...structuredClone(aiPreview.trip),bookings:records.bookings,tickets:records.tickets,appearance:structuredClone(trip.appearance||normalizeTheme())};aiPreview=null;aiSource=aiLink='';dayIndex=0;section='overview';markDirty();render();notify('已填入编辑区；检查后点击保存修改。');return;}
   if(['check-update','apply-update','rollback'].includes(action)){if((unsaved()||aiSource||partialSource)&&action!=='check-update'){notify('请先保存行程修改，再执行系统更新。',true);return;}if(action==='check-update'){b.disabled=true;notify('正在连接 GitHub…');updateState=await api('/api/update/check',{method:'POST',headers:{'X-CSRF-Token':session.csrf}});render();notify(updateState.latest===(updateState.active==='bundled'?updateState.imageVersion:updateState.active)?'当前已是最新版本。':'发现可用源码版本。');return;}if(!await confirmAction(action==='rollback'?'回退到上一源码版本？网站将短暂重启。':'应用刚刚检查的 GitHub 源码版本？测试通过后网站将短暂重启。'))return;await api('/api/update/'+(action==='rollback'?'rollback':'apply'),{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':session.csrf},body:JSON.stringify({sha:updateState.latest})});notify('更新任务已开始，正在等待验证与切换。');clearInterval(updateTimer);updateTimer=setInterval(async()=>{try{const state=await api('/api/update');updateState={...state,latest:updateState.latest};if(section==='updates')render();if(['failed','success'].includes(state.update?.phase))clearInterval(updateTimer);}catch(e){if(e.status===401){clearInterval(updateTimer);location.href='/login?next=/admin';}}},3000);return;}
-  if(action==='export'){downloadJson(trip,'trip-backup.json');return;}
+  if(action==='export'){downloadJson(tripWithLinkChanges(trip),'trip-backup.json');return;}
   if(action==='import'){document.querySelector('#import-file').click();return;}
   if(action==='reload'){if((unsaved()||aiSource||partialSource)&&!await confirmAction('放弃尚未保存的修改，重新读取服务器版本？'))return;await load(tripId);notify('已加载服务器版本。');return;}
   if(action==='upload'){attachmentTarget=path;document.querySelector('#attachment-file').click();return;}
   if(action==='move-record'){const target=path==='bookings'?'tickets':'bookings',record=get(path).splice(index,1)[0];record.kind=target==='tickets'?'admission':'visit';if(target==='bookings')record.used=false;trip[target].push(record);section=target;markDirty();render();notify(`已移至${target==='tickets'?'票券':'预订'}编辑区，请检查类型后保存。`);return;}
+  if(action==='add-stop-link'||action==='remove-stop-link'){
+   const stop=get(path),key=b.dataset.resource;
+   if(!['map','reference'].includes(key))return;
+   const rows=managedStopLinks(stop,key);
+   if(action==='add-stop-link'){
+    if(rows.length>=36)throw new Error('每类最多 36 条链接。');
+    rows.push({title:'',url:''});
+   }else{
+    rows.splice(index,1);
+    if(key==='map'&&!rows.length)stop.noAutoNavigation=true;
+   }
+   (stop.linkEdits??={})[key]=rows;
+   markDirty();render();
+   if(action==='add-stop-link')editor.querySelector('[data-stop-link-path="'+path+'"][data-resource-key="'+key+'"][data-link-row="'+(rows.length-1)+'"][data-link-field="url"]')?.focus();
+   return;
+  }
   if(action==='toggle-stop-resource'){
    const stop=get(path),resource=b.dataset.resource;
    if(!['photos','reference','map'].includes(resource))return;
@@ -385,10 +443,12 @@ editor.addEventListener('click',async e=>{
  }catch(e){notify(e.message,true);}
  finally{if(exclusive)lock(false);if(b.isConnected)b.disabled=false;}
 });
-document.querySelector('#save').addEventListener('click',async()=>{if(!dirty||saving||locked)return;const color=editor.querySelector('#theme-hex');if(trip.appearance?.mode==='custom'&&color&&!color.checkValidity()){color.reportValidity();return;}for(const day of trip.days)for(const stop of day.stops){
+document.querySelector('#save').addEventListener('click',async()=>{if(!dirty||saving||locked)return;const color=editor.querySelector('#theme-hex');if(trip.appearance?.mode==='custom'&&color&&!color.checkValidity()){color.reportValidity();return;}
+ let nextTrip;try{nextTrip=tripWithLinkChanges(trip);}catch(error){notify(error.message,true);return;}
+ for(const day of nextTrip.days)for(const stop of day.stops){
   if(stop.mapLink&&!googlePlaceLink(stop.mapLink.trim())){notify('「'+stop.title+'」的地图链接无效，请使用 Google 地图链接。',true);return;}
  }
- lock(true);saving=true;saveButton.disabled=true;const snapshot=version;notify('正在保存…');try{const result=await api('/api/trips/'+tripId,{method:'PUT',headers:{'Content-Type':'application/json','X-CSRF-Token':session.csrf},body:JSON.stringify({revision,trip})});revision=result.revision;if(snapshot===version){trip=result.trip;dirty=false;document.querySelector('#save-state').textContent='已保存 · '+new Date(result.updatedAt).toLocaleTimeString();}await refreshTrips();render();notify('保存成功，前台刷新后即可看到更新。');}catch(e){notify(e.message,true);}finally{saving=false;lock(false);}});
+ lock(true);saving=true;saveButton.disabled=true;const snapshot=version;notify('正在保存…');try{const result=await api('/api/trips/'+tripId,{method:'PUT',headers:{'Content-Type':'application/json','X-CSRF-Token':session.csrf},body:JSON.stringify({revision,trip:nextTrip})});revision=result.revision;if(snapshot===version){trip=result.trip;dirty=false;document.querySelector('#save-state').textContent='已保存 · '+new Date(result.updatedAt).toLocaleTimeString();}await refreshTrips();render();notify('保存成功，前台刷新后即可看到更新。');}catch(e){notify(e.message,true);}finally{saving=false;lock(false);}});
 document.querySelector('#import-file').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f||locked)return;lock(true);try{if(f.size>2*1024*1024)throw new Error('JSON 文件不能超过 2 MB');const parsed=JSON.parse(await f.text());const result=await api('/api/validate',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':session.csrf},body:JSON.stringify(parsed.trip||parsed)});if(!await confirmAction('用备份替换当前编辑内容？导入后仍需点击保存。'))return;trip=result.trip;dayIndex=0;markDirty();render();notify('已导入编辑区，请检查后保存。');}catch(e){notify(e.message,true);}finally{lock(false);}});
 document.querySelector('#attachment-file').addEventListener('change',async e=>{const f=e.target.files[0],target=attachmentTarget;e.target.value='';if(!f||!target||locked)return;lock(true);try{if(f.size>12*1024*1024)throw new Error('附件不能超过 12 MB');const record=get(target);notify('正在上传附件…');const a=await api('/api/attachments?trip='+encodeURIComponent(tripId),{method:'POST',headers:{'X-CSRF-Token':session.csrf,'X-File-Name':encodeURIComponent(f.name)},body:f});record.attachment=a;markDirty();render();notify('附件已上传，请保存关联。');}catch(e){notify(e.message,true);}finally{lock(false);}});
 document.querySelector('#photo-file').addEventListener('change',async e=>{const files=[...e.target.files],target=photoTarget;e.target.value='';if(!files.length||!target||locked)return;lock(true);let changed=false;try{const stop=get(target);stop.photos??=[];if(stop.photos.length+files.length>20)throw new Error('每条行程最多 20 张参考图');for(const f of files){if(f.size>12*1024*1024)throw new Error('单张图片不能超过 12 MB');notify(`正在上传 ${f.name}…`);const a=await api('/api/attachments?trip='+encodeURIComponent(tripId),{method:'POST',headers:{'X-CSRF-Token':session.csrf,'X-File-Name':encodeURIComponent(f.name)},body:f});if(a.id.endsWith('.pdf'))throw new Error('图片参考只支持 PNG / JPG');stop.photos.push({...a,caption:''});changed=true;}markDirty();render();notify('图片已上传并关联，请保存修改。');}catch(error){if(changed){markDirty();render();}notify(error.message+(changed?' 已上传部分仍需保存。':''),true);}finally{lock(false);}});

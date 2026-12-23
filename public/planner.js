@@ -2,9 +2,10 @@ import {wireSort} from './sort.js';
 import {illustration,estimatedPairs} from './journey.js';
 import {api,esc,mapUrl,showsResource} from './shared.js';
 import {activeStops,timelineItems,pruneRouteGroups} from './branches.js';
+import {automaticStopMap,stopResourceRows} from './reading.js';
 import {googlePlaceLink,placeFromLink} from './place-links.js';
 
-export const navigationUrl = place => showsResource(place,'map') ? googlePlaceLink(place.mapLink) || (place.location ? mapUrl(place.location) : '') : '';
+export const navigationUrl = place => showsResource(place,'map') ? stopResourceRows(place,'map')[0]?.url || automaticStopMap(place) : '';
 
 export function placeThumb(place, key='', {photos=true,city=''}={}) {
  const photo = photos && showsResource(place,'photos') && place.photos?.[0];

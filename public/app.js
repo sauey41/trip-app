@@ -1,4 +1,4 @@
-import {readable,linkName} from './reading.js';
+import {readable,linkName,isResourceBucket,stopResourceRows,automaticStopMap} from './reading.js';
 import {googlePlaceLink} from './place-links.js';
 import {api,requireSession,esc,showsResource,labels,mapUrl,safeUrl,tripPath,tripIdFromPath} from './shared.js';
 import {wireAttachmentPreview} from './preview.js';
@@ -81,13 +81,14 @@ document.addEventListener('click',event=>{
  for(const tab of section.querySelectorAll('[data-view-group]'))tab.setAttribute('aria-pressed',String(tab===button));
  for(const body of section.querySelectorAll('[data-group-body]'))body.hidden=body.dataset.groupBody!==id;
 });
-function resources(stop,primary,map){
- if(!showsResource(stop,map?'map':'reference'))return '';
- const title=map?'地图导航':'参考链接',bucket=map?'更多地图导航':'更多参考链接';
- const extra=(stop.extensions||[]).filter(e=>e.title===bucket).flatMap(e=>e.body.split('\n').map(l=>l.replace(/^(地图链接|参考链接)[：:]\s*/,'')));
- const urls=[...new Set([primary,...extra].filter(u=>u&&safeUrl(u)))];
- const links=urls.map(u=>stopLink(u,linkName(u,map,stop.title)+(urls.length===1?' · '+title:''),map?'navigate':'reference')).join('');
- return urls.length<=1?links:`<details class="resource-menu"><summary class="card-action">${title} · ${urls.length}</summary><div class="resource-options">${links}</div></details>`;
+function resources(stop,key,showAutomatic=false){
+ if(!showsResource(stop,key))return '';
+ const map=key==='map',title=map?'地图导航':'参考链接',rows=stopResourceRows(stop,key);
+ if(map&&!rows.length&&showAutomatic){
+  const url=automaticStopMap(stop);if(url)rows.push({url,title:linkName(url,true,stop.title)});
+ }
+ const links=rows.map(row=>stopLink(row.url,row.title+(rows.length===1?' · '+title:''),map?'navigate':'reference')).join('');
+ return rows.length<=1?links:`<details class="resource-menu"><summary class="card-action">${title} · ${rows.length}</summary><div class="resource-options">${links}</div></details>`;
 }
 function positionResourceMenu(menu){
  const footer=menu.closest('.card-footer');
@@ -134,13 +135,13 @@ function stopCard(s,index,stops,preview=false,previous=stops[index-1]){
  const updated=s.progressUpdatedAt?new Date(s.progressUpdatedAt).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'';
  const editable=canEdit()&&!preview;
  const folded=collapsedStops.has(s.id)&&!preview;
- const map=(s.mapLink||(s.layout==='area'?!!s.location:shouldShowStopMap(stops,index)))?resources(s,navigationUrl(s),true):resources(s,'',true);
- const reference=resources(s,s.url,false);
+ const map=resources(s,'map',s.layout==='area'?!!s.location:shouldShowStopMap(stops,index));
+ const reference=resources(s,'reference');
  const summary=s.layout!=='area'&&s.description?s.description:'';
  const tips=s.tips||s.cost?`<aside class="card-note">${icon('info')}<div>${s.extensions?.some(e=>e.title==='原稿提醒')?'<small>MiMo 提炼</small>':''}${tipText(s.tips)}${s.cost?`<p><strong>参考价：</strong>${esc(s.cost)}</p>`:''}</div></aside>`:'';
  const checklist=preparationList(s.preparations,{stopId:s.id,editable});
  const {gallery='',action=''}=photoStrip(s,editable);
- const extensions=groupPanel(s,(s.extensions||[]).filter(e=>e.title.startsWith('同行分组｜')))+(s.extensions||[]).filter(e=>!['更多地图导航','更多参考链接'].includes(e.title)&&!e.title.startsWith('同行分组｜')).map(ext=>`<details class="plan-b"><summary>${esc(ext.title)}</summary>${extensionBody(ext.body,s)}</details>`).join('');
+ const extensions=groupPanel(s,(s.extensions||[]).filter(e=>e.title.startsWith('同行分组｜')))+(s.extensions||[]).filter(e=>!isResourceBucket(e.title)&&!e.title.startsWith('同行分组｜')).map(ext=>`<details class="plan-b"><summary>${esc(ext.title)}</summary>${extensionBody(ext.body,s)}</details>`).join('');
  const actions=map+reference+action;
  const brief=summary&&!summary.includes('\n')&&Array.from(summary).length<=36;
  const summaryLine=summary?`<p class="journey-summary" id="summary-${esc(s.id)}" ${folded?'hidden':''}>${readable(summary)}</p>`:'';
