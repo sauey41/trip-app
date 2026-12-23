@@ -159,3 +159,14 @@ aside nav,.day-strip{scrollbar-width:thin}.item summary strong{overflow-wrap:any
 .branch-check-materials {margin:0;background:var(--soft)}
 .branch-check-materials>label {margin-bottom:8px}
 .branch-option-editor>.branch-admin-card-body>.form-grid {grid-template-columns:1fr}
+
+.stop-resources {margin-top:20px}
+.stop-editor-extra .stop-resources>h3 {margin-bottom:4px;font-weight:700}
+.stop-resource {border:1px solid var(--line);border-radius:9px;margin:8px 0;padding:10px 12px;background:var(--surface)}
+.stop-resource>header {display:flex;gap:10px;justify-content:space-between;align-items:center}
+.stop-resource h4 {margin:0;color:var(--ink);font-size:15px}
+.stop-resource header span {display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.stop-resource button {flex:none}
+#editor .stop-resource>details>summary {display:inline-flex;min-height:34px;padding:6px 0;color:var(--green);font-size:13px;font-weight:600}
+.stop-resource>details>label {margin:5px 0 8px}
+.stop-resource .photo-editor-grid:empty {display:none}

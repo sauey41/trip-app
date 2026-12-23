@@ -12,6 +12,7 @@ function matchIndex(items,incoming,allowSameTime){
 }
 function keepChildState(existing,incoming){
  incoming.id=existing.id;
+ if(incoming.hiddenResources===undefined&&existing.hiddenResources)incoming.hiddenResources=clone(existing.hiddenResources);
  incoming.progress=existing.progress??(existing.status==='done'?'completed':'upcoming');
  incoming.progressUpdatedAt=existing.progressUpdatedAt||'';
  incoming.progressUpdatedBy=existing.progressUpdatedBy||'';

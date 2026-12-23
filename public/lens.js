@@ -1,4 +1,4 @@
-import {api,esc} from './shared.js';
+import {api,esc,showsResource} from './shared.js';
 
 // Only licensed public examples belong in this catalogue. Trip photos stay on the
 // individual stop and always go through the authenticated media endpoint.
@@ -37,13 +37,14 @@ function preview(title,items,id){
  return `<section><h4>${esc(title)}</h4><div class="lens-grid" data-lens-stop="${id}">${tiles.join('')}</div></section>`;
 }
 export function photoStrip(stop,editable){
+ if(!showsResource(stop,'photos'))return {};
  const {title,items}=album(stop),count=items.length;
+ if(!count&&!editable)return {};
  const stack=items.slice(0,3).map(p=>`<img src="${esc(p.src)}" alt="" loading="lazy">`).join('');
  const id=esc(stop.id);
- const toggle=`<button type="button" class="${count?'lens-toggle':'card-action'}" data-lens-toggle aria-expanded="false" aria-controls="lens-${id}">${camera}图片参考${count?`<span aria-hidden="true">${stack}</span><small>${count} 张</small>`:''}</button>`;
+ const toggle=`<button type="button" class="${count?'lens-toggle':'card-action'}" data-lens-toggle aria-expanded="false" aria-controls="lens-${id}">${camera}${count?'图片参考':'添加参考图片'}${count?`<span aria-hidden="true">${stack}</span><small>${count} 张</small>`:''}</button>`;
  const panel=`<div class="lens-content" id="lens-${id}" hidden>
    ${preview(title,items,id)}
-   ${!count&&!editable?'<p>暂无参考图，同行编辑者可以在这里添加照片。</p>':''}
    ${editable?`<div class="lens-upload"><button type="button" data-lens-add>＋ 上传照片</button>
     <input type="file" hidden multiple accept="image/jpeg,image/png" data-lens-input="${id}">
     <span role="status">本次旅行的同行者可见</span></div>`:''}

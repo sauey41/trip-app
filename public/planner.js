@@ -1,13 +1,13 @@
 import {wireSort} from './sort.js';
 import {illustration,estimatedPairs} from './journey.js';
-import {api,esc,mapUrl} from './shared.js';
+import {api,esc,mapUrl,showsResource} from './shared.js';
 import {activeStops,timelineItems,pruneRouteGroups} from './branches.js';
 import {googlePlaceLink,placeFromLink} from './place-links.js';
 
-export const navigationUrl = place => googlePlaceLink(place.mapLink) || (place.location ? mapUrl(place.location) : '');
+export const navigationUrl = place => showsResource(place,'map') ? googlePlaceLink(place.mapLink) || (place.location ? mapUrl(place.location) : '') : '';
 
 export function placeThumb(place, key='', {photos=true,city=''}={}) {
- const photo = photos && place.photos?.[0];
+ const photo = photos && showsResource(place,'photos') && place.photos?.[0];
  let src = photo ? '/api/photos/'+encodeURIComponent(photo.id) : '';
  const picture=illustration(place,city);
  const fallback=picture?'/assets/places/'+picture+'.jpg':'';

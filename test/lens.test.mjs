@@ -34,6 +34,10 @@ test('an uploaded reference stays on its stop, with a drawer even when no exampl
  assert.match(action,/data-lens-toggle/);
  assert.match(action,/data-lens-input/);
  assert.doesNotMatch(action,/abc.jpg/);
+ assert.match(action,/添加参考图片/);
+ assert.deepEqual(photoStrip({id:'b',title:'A'},false),{});
+ assert.deepEqual(photoStrip({...place,hiddenResources:['photos']},true),{});
+ assert.match(photoStrip({...place,hiddenResources:['reference']},true).gallery,/data-lens-toggle/);
 });
 
 test('one four-tile preview budget covers both uploads and nearby suggestions',()=>{

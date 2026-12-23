@@ -1,6 +1,6 @@
 import {readable,linkName} from './reading.js';
 import {googlePlaceLink} from './place-links.js';
-import {api,requireSession,esc,labels,mapUrl,safeUrl,tripPath,tripIdFromPath} from './shared.js';
+import {api,requireSession,esc,showsResource,labels,mapUrl,safeUrl,tripPath,tripIdFromPath} from './shared.js';
 import {wireAttachmentPreview} from './preview.js';
 import {shouldShowStopMap} from './map-visibility.js';
 import {pendingPreparationCount,preparationList} from './preparations.js';
@@ -42,12 +42,12 @@ const destination=()=>{const raw=(trip.cityTo||trip.days[0]?.city||'目的地').
 function renderStats(){document.querySelector('.stats').innerHTML=`<span>${icon('calendar')}${trip.days.length} 天行程</span><span>${icon('walk')}${esc(trip.travelers)}</span><span class="pending-stat">${icon('check')}${pendingPreparationCount(trip)} 项待办</span>`;}
 function tipText(value){return String(value||'').split(/\n+/).map(line=>line.trim()).filter(Boolean).map(line=>{const match=/^([^：:\d]{1,12})[:：]\s*/.exec(line);return `<p>${match?`<strong>${esc(match[1])}：</strong>${readable(line.slice(match[0].length))}`:readable(line)}</p>`;}).join('');}
 const titleHtml=value=>esc(value).replace(/(（[^（）\n]{1,7}）|商店|酒店|车站|餐厅|商场|美术馆|博物馆|咖啡馆|书店|公园|教堂|会场|机场|码头)/g,'<span class="keep-together">$1</span>');
-function shopList(shops){return shops?.length?`<section class="shop-section"><strong>逛店顺序</strong><ul class="shop-list">${shops.map(shop=>{const name=String(shop.name||''),cut=name.lastIndexOf(' '),characters=[...name],splitChinese=cut<0&&/\p{Script=Han}/u.test(name)&&characters.length>4,lead=cut>0?name.slice(0,cut+1):splitChinese?characters.slice(0,-4).join(''):'',tail=cut>0?name.slice(cut+1):splitChinese?characters.slice(-4).join(''):name;return `<li>${placeThumb(shop,staticMapKey,{photos:false})}<div class="shop-copy"><div class="shop-heading">${shop.tag?`<span class="shop-tag">${esc(shop.tag)}</span>`:''}<span class="shop-name">${esc(lead)}<span class="shop-tail">${esc(tail)}${shop.location?`<a class="shop-map" href="${esc(mapUrl(shop.location))}" target="_blank" rel="noopener noreferrer" aria-label="导航到 ${esc(shop.name)}" title="导航到 ${esc(shop.name)}">${icon('map')}</a>`:''}</span></span></div>${shop.detail?`<p>${readable(shop.detail)}</p>`:''}</div></li>`;}).join('')}</ul></section>`:'';}
+function shopList(shops,showMap){return shops?.length?`<section class="shop-section"><strong>逛店顺序</strong><ul class="shop-list">${shops.map(shop=>{const name=String(shop.name||''),cut=name.lastIndexOf(' '),characters=[...name],splitChinese=cut<0&&/\p{Script=Han}/u.test(name)&&characters.length>4,lead=cut>0?name.slice(0,cut+1):splitChinese?characters.slice(0,-4).join(''):'',tail=cut>0?name.slice(cut+1):splitChinese?characters.slice(-4).join(''):name;return `<li>${placeThumb(shop,staticMapKey,{photos:false})}<div class="shop-copy"><div class="shop-heading">${shop.tag?`<span class="shop-tag">${esc(shop.tag)}</span>`:''}<span class="shop-name">${esc(lead)}<span class="shop-tail">${esc(tail)}${showMap&&shop.location?`<a class="shop-map" href="${esc(mapUrl(shop.location))}" target="_blank" rel="noopener noreferrer" aria-label="导航到 ${esc(shop.name)}" title="导航到 ${esc(shop.name)}">${icon('map')}</a>`:''}</span></span></div>${shop.detail?`<p>${readable(shop.detail)}</p>`:''}</div></li>`;}).join('')}</ul></section>`:'';}
 function stopLink(url,label,symbol){
  const href=safeUrl(url);
  return href?`<a class="card-action" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${icon(symbol)}${esc(label)}</a>`:'';
 }
-function extensionBody(value){
+function extensionBody(value,stop){
  const lines=String(value||'').split('\n');
  let place='',mapCount=0;
  const actions=[],text=[];
@@ -56,12 +56,13 @@ function extensionBody(value){
   if(field?.[1]==='导航点'){place=field[2];text.push(line);continue;}
   const url=field?.[1]==='地图链接'?googlePlaceLink(field[2]):safeUrl(field?.[2]||line);
   if(url&&(field||/^https?:\/\//.test(line))){
-   const map=field?.[1]==='地图链接';
+   const map=field?.[1]==='地图链接'||!!googlePlaceLink(url);
+   if(!showsResource(stop,map?'map':'reference'))continue;
    if(map)mapCount++;
    actions.push(stopLink(url,linkName(url,map,place)+(map?' · 导航':' · 参考'),map?'navigate':'reference'));
   }else text.push(line);
  }
- if(place&&!mapCount)actions.unshift(stopLink(mapUrl(place),place+' · 导航','navigate'));
+ if(place&&!mapCount&&showsResource(stop,'map'))actions.unshift(stopLink(mapUrl(place),place+' · 导航','navigate'));
  return (text.some(Boolean)?'<p class="extension-copy">'+readable(text.join('\n'))+'</p>':'')+
   (actions.length?'<div class="extension-actions">'+actions.join('')+'</div>':'');
 }
@@ -70,7 +71,7 @@ function groupPanel(stop,groups){
  if(!groups.length)return '';
  const chosen=groups.some(g=>g.id===groupViews.get(stop.id))?groupViews.get(stop.id):groups[0].id;
  const tabs=groups.map(g=>`<button type="button" data-view-group="${esc(g.id)}" aria-pressed="${g.id===chosen}">${esc(g.title.slice(5))}</button>`).join('');
- return `<section class="parallel-view" data-parallel="${esc(stop.id)}"><strong>同时段分组</strong><div class="parallel-tabs">${tabs}</div>${groups.map(g=>`<div data-group-body="${esc(g.id)}" ${g.id===chosen?'':'hidden'}>${extensionBody(g.body)}</div>`).join('')}</section>`;
+ return `<section class="parallel-view" data-parallel="${esc(stop.id)}"><strong>同时段分组</strong><div class="parallel-tabs">${tabs}</div>${groups.map(g=>`<div data-group-body="${esc(g.id)}" ${g.id===chosen?'':'hidden'}>${extensionBody(g.body,stop)}</div>`).join('')}</section>`;
 }
 document.addEventListener('click',event=>{
  const button=event.target.closest('[data-view-group]');
@@ -81,6 +82,7 @@ document.addEventListener('click',event=>{
  for(const body of section.querySelectorAll('[data-group-body]'))body.hidden=body.dataset.groupBody!==id;
 });
 function resources(stop,primary,map){
+ if(!showsResource(stop,map?'map':'reference'))return '';
  const title=map?'地图导航':'参考链接',bucket=map?'更多地图导航':'更多参考链接';
  const extra=(stop.extensions||[]).filter(e=>e.title===bucket).flatMap(e=>e.body.split('\n').map(l=>l.replace(/^(地图链接|参考链接)[：:]\s*/,'')));
  const urls=[...new Set([primary,...extra].filter(u=>u&&safeUrl(u)))];
@@ -138,12 +140,12 @@ function stopCard(s,index,stops,preview=false,previous=stops[index-1]){
  const tips=s.tips||s.cost?`<aside class="card-note">${icon('info')}<div>${s.extensions?.some(e=>e.title==='原稿提醒')?'<small>MiMo 提炼</small>':''}${tipText(s.tips)}${s.cost?`<p><strong>参考价：</strong>${esc(s.cost)}</p>`:''}</div></aside>`:'';
  const checklist=preparationList(s.preparations,{stopId:s.id,editable});
  const {gallery='',action=''}=photoStrip(s,editable);
- const extensions=groupPanel(s,(s.extensions||[]).filter(e=>e.title.startsWith('同行分组｜')))+(s.extensions||[]).filter(e=>!['更多地图导航','更多参考链接'].includes(e.title)&&!e.title.startsWith('同行分组｜')).map(ext=>`<details class="plan-b"><summary>${esc(ext.title)}</summary>${extensionBody(ext.body)}</details>`).join('');
+ const extensions=groupPanel(s,(s.extensions||[]).filter(e=>e.title.startsWith('同行分组｜')))+(s.extensions||[]).filter(e=>!['更多地图导航','更多参考链接'].includes(e.title)&&!e.title.startsWith('同行分组｜')).map(ext=>`<details class="plan-b"><summary>${esc(ext.title)}</summary>${extensionBody(ext.body,s)}</details>`).join('');
  const actions=map+reference+action;
  const brief=summary&&!summary.includes('\n')&&Array.from(summary).length<=36;
  const summaryLine=summary?`<p class="journey-summary" id="summary-${esc(s.id)}" ${folded?'hidden':''}>${readable(summary)}</p>`:'';
  const detail=`${brief?'':summaryLine}
-  ${shopList(s.shops)}${tips}${checklist}${gallery}${extensions}
+  ${shopList(s.shops,showsResource(s,'map'))}${tips}${checklist}${gallery}${extensions}
   ${s.alternative?`<details class="plan-b"><summary>其他提示</summary><p>${esc(s.alternative)}</p></details>`:''}
   ${s.source?`<small class="source">${esc(s.source)}</small>`:''}`.trim();
  const control=editable?`<select class="journey-status" data-stop-progress="${esc(s.id)}" aria-label="${esc(s.title)}的行程进度">${['upcoming','completed','incomplete'].map(value=>`<option value="${value}" ${value===progress?'selected':''}>${labels[value]}</option>`).join('')}</select>`:

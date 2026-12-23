@@ -1,5 +1,5 @@
 import {readable} from './reading.js';
-import {esc} from './shared.js';
+import {esc,showsResource} from './shared.js';
 
 // Photographs illustrate a landmark where possible, otherwise the city or activity.
 const places = [
@@ -146,7 +146,7 @@ export function legRow(previous,stop,{editable=false,first=false}={}){
  const {mode,duration,url,reference}=legInfo(previous,stop);
  const flight=mode==='飞机'?(stop.transport||'').match(/\b[A-Z]{2}\s?\d{2,4}\b/)?.[0]:'';
  const path=travelPaths[mode]||travelPaths[({地铁:'列车',打车:'自驾',巴士:'列车'})[mode]]||travelPaths.通用;
- const action=url?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">查路线 ↗</a>':'';
+ const action=url&&showsResource(stop,'map')?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">查路线 ↗</a>':'';
  const manual=duration==='用时待定'&&editable?'<button type="button" data-edit-leg="'+esc(stop.id)+'">补充用时</button>':esc(duration);
  const label=esc(duration==='用时待定'?'时长待估':duration);
  const source=reference?'<p>'+esc(reference.note)+' <a href="'+esc(reference.source)+'" target="_blank" rel="noopener noreferrer">查看来源 ↗</a></p>':'';
