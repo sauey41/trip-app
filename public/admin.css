@@ -95,3 +95,5 @@ aside nav,.day-strip{scrollbar-width:thin}.item summary strong{overflow-wrap:any
  .guide-box p {margin-block:5px}
  #editor .form-grid {gap:12px}
 }
+
+.branch-check-editor {margin:10px 0;padding:8px 10px;border:1px solid var(--line);border-radius:8px}

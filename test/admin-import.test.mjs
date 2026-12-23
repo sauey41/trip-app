@@ -28,6 +28,7 @@ test('actual downloadable template matches the displayed itinerary modules',()=>
  assert.equal(b.routeGroups[0].kind,'optional');
  assert.deepEqual(b.routeGroups[0].options[1].stopIds,[]);
  assert.equal(a.routeGroups[0].preparations.length,1);
+ assert.deepEqual(a.routeGroups[0].preparations[0].decisionLinks,[{title:'天气预报（示例链接）',url:'https://example.com/weather'}]);
  assert.match(b.stops[0].mapLink,/google/);assert.match(b.stops[0].url,/jrhokkaido/);
  assert.equal(trip.tickets[0].endDate,'2027-01-17');
  assert.equal(trip.bookings[0].visibility,'private');

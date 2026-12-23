@@ -27,3 +27,21 @@
 .other-routes[hidden]{display:none}.other-routes>h4{margin:0 0 8px;font-size:13px;color:var(--green)}
 .demo-banner{border:1px dashed var(--line-strong);background:var(--soft);color:var(--green);border-radius:10px;padding:13px 15px;margin:0 0 20px;font-size:13px;line-height:1.8}
 @media(max-width:680px){.branch-content{padding:14px}.branch-content>h3{font-size:17px}.route-option{padding:12px}.route-option-heading{flex-wrap:wrap;gap:3px}.route-steps>.stop>.stop-content{padding:11px}.route-steps .stop-progress-row{align-items:flex-start}.route-steps .stop-progress-row label{flex-wrap:wrap}.route-steps .stop-actions{grid-template-columns:1fr}}
+
+.branch-content .branch-timing {margin:6px 0 14px;font-size:13px;line-height:1.6;color:var(--muted)}
+.branch-sources {margin:14px 0}
+.branch-sources h4,.branch-next h4 {font:650 13px/1.55 system-ui,sans-serif;color:var(--green);margin:0 0 6px}
+.branch-sources>div {display:flex;flex-wrap:wrap;gap:7px}
+.branch-sources a {display:inline-flex;align-items:center;gap:6px;min-height:40px;max-width:100%;padding:6px 10px;border:1px solid var(--line);border-radius:7px;color:var(--green);background:var(--soft);font-size:13px;font-weight:600;text-decoration:none;overflow-wrap:anywhere}
+.branch-sources a svg {width:13px;height:13px;flex:none}
+.branch-content .decision-preparation {margin:10px 0 16px}
+.route-option-title {min-width:0;display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap}
+.route-priority {font:650 11px/1.4 system-ui,sans-serif;display:inline-block;padding:3px 6px;border:1px solid var(--line);border-radius:5px;color:var(--muted)}
+.route-priority.route-primary {background:var(--soft);color:var(--green);border-color:transparent}
+.chosen-route-title .route-priority {margin-right:7px}
+.branch-next {margin:14px 0 0;padding:10px 0 0;border-top:1px solid var(--line)}
+.branch-content .branch-next p {margin:0;color:var(--muted);font-size:14px;line-height:1.65;white-space:pre-line;overflow-wrap:anywhere}
+
+.branch-sources>div,.decision-item-links {display:flex;flex-wrap:wrap;gap:7px}
+.decision-item-links {margin:5px 0 4px 29px}
+.decision-item-links>a {display:inline-flex;align-items:center;gap:6px;min-height:36px;max-width:100%;padding:4px 8px;border:1px solid var(--line);border-radius:6px;color:var(--green);background:var(--surface);font-size:13px;font-weight:600;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}

@@ -10,7 +10,14 @@ export function mergeRouteGroups(day,incoming,stopIds){
   if(!previous){day.routeGroups.push(group);continue;}
   const chosen=previous.options.find(o=>o.id===previous.selectedOptionId),oldPreps=new Map((previous.preparations||[]).map(p=>[groupKey(p.title),p]));
   group.id=previous.id;
-  group.preparations=(group.preparations||[]).map(p=>oldPreps.has(groupKey(p.title))?{...p,id:oldPreps.get(groupKey(p.title)).id,done:oldPreps.get(groupKey(p.title)).done}:p);
+  if(!group.decisionLinks?.length&&previous.decisionLinks?.length)group.decisionLinks=structuredClone(previous.decisionLinks);
+  group.preparations=(group.preparations||[]).map(p=>{
+   const old=oldPreps.get(groupKey(p.title));
+   if(!old)return p;
+   const copy={...p,id:old.id,done:old.done};
+   if(!copy.decisionLinks?.length&&old.decisionLinks?.length)copy.decisionLinks=structuredClone(old.decisionLinks);
+   return copy;
+  });
   // Keep unmentioned paths and stops. Dropping their references would promote
   // them to the shared timeline during a partial import.
   for(const old of previous.options){
