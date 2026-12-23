@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {legInfo, durationFrom, estimatedPairs, illustration} from '../public/journey.js';
+import {legInfo, travelMode, durationFrom, estimatedPairs, illustration} from '../public/journey.js';
 
 test('travel durations distinguish a flight, a partial walk and a scheduled visit',()=>{
  const previous={location:'上海浦东机场'};
@@ -30,4 +30,19 @@ test('directions and estimates follow the active endpoints after a reorder',()=>
  assert.equal(illustration({title:'上海浦东机场'}),'pvg');
  assert.equal(illustration({title:'上海浦东机场 T2'}),'pvgTerminal');
  assert.equal(illustration({title:'青池',location:'白金青い池'}),'blue');
+});
+
+test('transport to a ropeway is distinct from boarding it',()=>{
+ const rental={location:'东神乐租车行'};
+ const base={location:'旭岳缆车山麓站',transport:'自驾约 50–65 分钟到山麓站，停好车后乘往返缆车。'};
+ const leg=legInfo(rental,base);
+ assert.equal(leg.mode,'自驾');
+ assert.equal(leg.duration,'约 50–65分钟');
+ const url=new URL(leg.url);
+ assert.equal(url.searchParams.get('origin'),rental.location);
+ assert.equal(url.searchParams.get('destination'),base.location);
+ assert.equal(url.searchParams.get('travelmode'),'driving');
+ assert.equal(travelMode('从缆车下站步行返回停车场。'),'步行');
+ assert.equal(legInfo(base,{location:'姿见站',transport:'乘旭岳缆车上行，单程约10分钟。'}).url,'');
+ assert.equal(legInfo(base,{location:'姿见站',transport:'站旁步行观景。',noAutoNavigation:true}).url,'');
 });

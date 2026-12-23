@@ -51,6 +51,13 @@ const same=(a,b)=>!!locationOf(a)&&locationOf(a)===locationOf(b);
 export function travelMode(text){
  const alternatives=/(步行|打车|自驾|骑行)\s*(?:或|或者)\s*(步行|打车|自驾|骑行)/.exec(text);
  if(alternatives)return alternatives[1]+'或'+alternatives[2];
+ // A ropeway station in the driving instructions is a destination, not a mode.
+ if(/缆车/.test(text)){
+  const approach=/自驾|开车|驾车|步行|徒步/.exec(text);
+  const ride=/(?:搭乘|乘坐|乘|坐|搭)[^，。；;\n]{0,12}缆车|缆车(?:上行|下行|往返|约)/.exec(text);
+  if(approach&&(!ride||approach.index<ride.index))
+   return /步行|徒步/.test(approach[0])?'步行':'自驾';
+ }
  const modes=[['飞机',/飞行|航班|乘机/],['缆车',/缆车/],['自驾',/自驾|开车|驾车/],['打车',/打车|出租车|出租/],
   ['巴士',/公交|巴士|大巴|接驳/],['地铁',/地铁/],['列车',/电车|JR|新干线|铁路|京急|特急|列车/i],['步行',/步行|徒步/],['乘船',/乘船|轮渡/]];
  return modes.find(([,pattern])=>pattern.test(text))?.[0]||'';
@@ -113,7 +120,7 @@ export function legInfo(previous,stop){
  const displayMode=estimated?saved.mode:mode;
  const from=locationOf(previous),to=locationOf(stop);
  let url='';
- if(from&&to&&from!==to&&!/飞机|缆车|乘船/.test(displayMode)&&!/[待定／→]/.test(from+to)){
+ if(from&&to&&from!==to&&!stop.noAutoNavigation&&!/飞机|缆车|乘船/.test(displayMode)&&!/[待定／→]/.test(from+to)){
   const params=new URLSearchParams({api:'1',origin:from,destination:to});
   const method=({步行:'walking',自驾:'driving',打车:'driving',巴士:'transit',列车:'transit',地铁:'transit'})[displayMode];
   if(method)params.set('travelmode',method);
