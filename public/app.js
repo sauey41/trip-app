@@ -146,7 +146,7 @@ const visibleStopTime=(stop,day)=>stopTimeText(stop,day,scheduleValues(day));
 function scheduleControls(day){
  if(!day.scheduleInputs?.length)return '';
  const values=scheduleValues(day);
- return `<details class="schedule-adjust" data-schedule-key="${esc(scheduleKey(day))}" ${openSchedule.has(scheduleKey(day))?'open':''}><summary>按实际时间推算</summary><p>可只填写已知时间。结果仅在本机显示，晚餐预约时间保持固定。</p>
+ return `<details class="schedule-adjust" data-schedule-key="${esc(scheduleKey(day))}" ${openSchedule.has(scheduleKey(day))?'open':''}><summary>按实际时间推算</summary><p>可只填写已知时间。结果仅在本机显示。已有预约以商家确认的时间为准。</p>
  ${day.scheduleInputs.map(row=>`<label>${esc(row.title)}<input type="time" data-schedule-input="${esc(row.key)}" value="${esc(values[row.key]||'')}"></label>`).join('')}</details>`;
 }
 content.addEventListener('toggle',event=>{

@@ -17,7 +17,7 @@ export function stopTimeText(stop,day,values={}){
    const anchor=minutes(reading),from=anchor+startMin,to=anchor+startMax;
    const endFrom=anchor+endMin,endTo=anchor+endMax;
    const cutoff=timing.deadline?minutes(timing.deadline):undefined;
-   if(cutoff!==undefined&&from>=cutoff)return '时间不足 · 建议跳过本站';
+   if(cutoff!==undefined&&(from>=cutoff||timing.requireWindow&&endFrom>=cutoff))return '时间不足 · 建议跳过本站';
    const finish=bound=>Math.min(bound,cutoff??1439);
    if(from===to&&from===endFrom&&from===endTo)return '预计 '+clock(finish(from));
    return '预计 '+timeRange(from,finish(to))+' 到 · '+timeRange(finish(endFrom),finish(endTo))+' 结束'+(cutoff!==undefined&&endTo>cutoff?'（需缩短）':'');

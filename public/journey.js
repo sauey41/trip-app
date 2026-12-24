@@ -120,7 +120,7 @@ export function legInfo(previous,stop){
  const usable=saved&&saved.from===endpoint(previous)&&saved.to===endpoint(stop)&&saved.transport===text;
  const estimated=usable&&!duration;
  const displayMode=estimated?saved.mode:mode;
- const from=locationOf(previous),to=locationOf(stop);
+ const from=previous?.departureLocation||locationOf(previous),to=locationOf(stop);
  let url='';
  if((!related||chosenRoute)&&from&&to&&from!==to&&!stop.noAutoNavigation&&!/飞机|缆车|乘船/.test(displayMode)&&!/[待定／→]/.test(from+to)){
   const params=new URLSearchParams({api:'1',origin:from,destination:to});

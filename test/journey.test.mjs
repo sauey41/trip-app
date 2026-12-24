@@ -56,3 +56,12 @@ test('actual times adjust plan ranges without moving a fixed appointment',()=>{
  assert.equal(stopTimeText({timing:{label:'看景',anchor:'lunch',offsets:[20,25,40,45],deadline:'16:00'}},morning,{lunch:'15:45'}),'时间不足 · 建议跳过本站');
  assert.equal(stopTimeText({time:'18:00'},morning,{lunch:'16:00'}),'18:00');
 });
+
+test('round trips depart from their return point and an optional walk needs its full window',()=>{
+ const outing={location:'河桥',departureLocation:'观光中心停车场'};
+ const next={location:'旭川市区',transport:'自驾约 55–75 分钟。'};
+ assert.equal(new URL(legInfo(outing,next).url).searchParams.get('origin'),outing.departureLocation);
+ const walk={timing:{label:'蓝河短线',anchor:'treeEnd',offsets:[45,65,65,95],deadline:'16:00',requireWindow:true}};
+ assert.match(stopTimeText(walk,null,{treeEnd:'14:55'}),/跳过/);
+ assert.match(stopTimeText(walk,null,{treeEnd:'14:30'}),/15:15–15:35/);
+});
