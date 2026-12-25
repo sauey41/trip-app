@@ -1,6 +1,6 @@
 import {readable,linkName,isResourceBucket,stopResourceRows,automaticStopMap} from './reading.js';
 import {googlePlaceLink} from './place-links.js';
-import {api,requireSession,esc,showsResource,labels,mapUrl,safeUrl,tripPath,tripIdFromPath} from './shared.js';
+import {api,requireSession,compareBookingTime,esc,showsResource,labels,mapUrl,safeUrl,tripPath,tripIdFromPath} from './shared.js';
 import {wireAttachmentPreview} from './preview.js';
 import {shouldShowStopMap} from './map-visibility.js';
 import {pendingPreparationCount,preparationList} from './preparations.js';
@@ -295,7 +295,7 @@ function render(){disposeMap();if(view!=='chat')chat.hide();const d=trip.days[se
   const atlas=content.querySelector('.atlas');
   if(atlas)releaseMap=mountAtlas(atlas,d);
  }
- if(view==='bookings'){const records=filteredRecords('bookings'),active=records.filter(b=>!b.used),used=records.filter(b=>b.used);content.innerHTML=heading('预订','餐厅、参观与服务')+`<p class="intro">只展示你有权查看的资料；个人资料不会随行程自动分享。已使用的记录可展开查看。</p>`+recordFilters()+(active.length?`<div class="reservation-grid">${active.map(reservationCard).join('')}</div>`:used.length?'<p class="muted">当前预订均已使用。</p>':empty('还没有预订记录。'))+(used.length?`<details class="used-bookings"><summary>已核销 / 已使用 · ${used.length} 项 <span>点击展开</span></summary><div class="reservation-grid">${used.map(reservationCard).join('')}</div></details>`:'');}
+ if(view==='bookings'){const records=filteredRecords('bookings').sort(compareBookingTime),active=records.filter(b=>!b.used),used=records.filter(b=>b.used);content.innerHTML=heading('预订','餐厅、参观与服务')+`<p class="intro">只展示你有权查看的资料；个人资料不会随行程自动分享。已使用的记录可展开查看。</p>`+recordFilters()+(active.length?`<div class="reservation-grid">${active.map(reservationCard).join('')}</div>`:used.length?'<p class="muted">当前预订均已使用。</p>':empty('还没有预订记录。'))+(used.length?`<details class="used-bookings"><summary>已核销 / 已使用 · ${used.length} 项 <span>点击展开</span></summary><div class="reservation-grid">${used.map(reservationCard).join('')}</div></details>`:'');}
  if(view==='tickets')content.innerHTML=heading('票券','出行与入场凭证')+`<p class="intro">只展示你自己的资料和同行者授权给你的机票、酒店等凭证。</p>`+recordFilters()+(filteredRecords('tickets').length?`<div class="reservation-grid">${filteredRecords('tickets').map(ticketCard).join('')}</div>`:empty('还没有票券或确认单。'));
  if(view==='chat')void chat.show();
 }

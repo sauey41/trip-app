@@ -11,3 +11,15 @@ export function accountLabel(user){const name=user.displayName||user.username;re
 export async function api(path,options={}){let res;try{res=await fetch(path,options);}catch{throw new Error('连接暂时中断，请检查网络后重试。');}return parseApiResponse(res);}
 export async function requireSession({owner=false}={}){const s=await api('/api/session');if(!s.authenticated){location.replace('/login?next='+encodeURIComponent(safeLoginNext(location.pathname+location.search))+(location.hash==='#share'&&tripIdFromPath(location.pathname)?'#share':''));throw new Error('请先登录');}if(owner&&s.role!=='owner'){location.replace('/');throw new Error('后台仅供管理员使用');}return s;}
 export function downloadJson(value,name){const url=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+
+function compareScheduled(a,b){
+ if(a===b||!a&&!b)return 0;
+ if(!a)return 1;
+ if(!b)return -1;
+ return a<b?-1:1;
+}
+
+export function compareBookingTime(a,b){
+ const dateOrder=compareScheduled(a.date,b.date);
+ return dateOrder||(a.date?compareScheduled(a.time,b.time):0);
+}
