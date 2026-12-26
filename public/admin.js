@@ -88,7 +88,7 @@ function field(path,label,type='text',options){const value=get(path);const full=
  return `<label class="${full}">${label}${control}</label>`;}
 function tools(path,index,length){return `<div class="toolbar">${path==='bookings'?'':`<button class="small" data-action="up" data-path="${path}" data-index="${index}" ${index===0?'disabled':''}>↑ 上移</button><button class="small" data-action="down" data-path="${path}" data-index="${index}" ${index===length-1?'disabled':''}>↓ 下移</button>`}<button class="small" data-action="copy" data-path="${path}" data-index="${index}">复制</button><button class="small danger" data-action="remove" data-path="${path}" data-index="${index}">删除</button></div>`;}
 function attachment(path){const a=get(path).attachment;return `<div class="attachment">${a?`<button type="button" class="small" data-preview="${esc(a.id)}" data-name="${esc(a.name)}">预览：${esc(a.name)}</button><button class="small" data-action="detach" data-path="${path}">移除关联</button>`:'<span class="muted">暂无附件，前台将显示文字信息。</span>'}<button class="small" data-action="upload" data-path="${path}">上传 PDF / 图片</button><span class="helper">最大 12 MB；上传后请保存。</span></div>`;}
-function shopEditor(path,stop){return stop.layout==='area'?`<h3>逛店顺序</h3><p class="helper">按前台展示顺序编辑；每家店可分别填写地图搜索地点。</p>${(stop.shops||[]).map((shop,i)=>`<div class="shop-editor">${field(path+'.shops.'+i+'.name','店铺名称')}${field(path+'.shops.'+i+'.tag','标记（补货 / 可选）')}${field(path+'.shops.'+i+'.detail','店铺说明','textarea')}${field(path+'.shops.'+i+'.location','店铺地图搜索地点')}<div class="shop-editor-actions"><button type="button" class="small" data-action="up-shop" data-path="${path}" data-index="${i}" ${i===0?'disabled':''}>↑ 上移</button><button type="button" class="small" data-action="down-shop" data-path="${path}" data-index="${i}" ${i===(stop.shops||[]).length-1?'disabled':''}>↓ 下移</button><button type="button" class="small danger" data-action="remove-shop" data-path="${path}" data-index="${i}">删除店铺</button></div></div>`).join('')}<button type="button" class="small" data-action="add-shop" data-path="${path}">＋ 增加店铺</button>`:'';}
+function shopEditor(path,stop){return stop.layout==='area'?`<p class="helper">按前台展示顺序编辑；每家店可分别填写地图搜索地点。</p>${(stop.shops||[]).map((shop,i)=>`<div class="shop-editor">${field(path+'.shops.'+i+'.name','店铺名称')}${field(path+'.shops.'+i+'.tag','标记（补货 / 可选）')}${field(path+'.shops.'+i+'.detail','店铺说明','textarea')}${field(path+'.shops.'+i+'.location','店铺地图搜索地点')}<div class="shop-editor-actions"><button type="button" class="small" data-action="up-shop" data-path="${path}" data-index="${i}" ${i===0?'disabled':''}>↑ 上移</button><button type="button" class="small" data-action="down-shop" data-path="${path}" data-index="${i}" ${i===(stop.shops||[]).length-1?'disabled':''}>↓ 下移</button><button type="button" class="small danger" data-action="remove-shop" data-path="${path}" data-index="${i}">删除店铺</button></div></div>`).join('')}<button type="button" class="small" data-action="add-shop" data-path="${path}">＋ 增加店铺</button>`:'';}
 const managedStopLinks=(stop,key)=>stop.linkEdits?.[key]??stopResourceRows(stop,key);
 
 function stopLinkEditor(path,stop,key,rows){
@@ -126,22 +126,125 @@ function stopResources(path,stop){
  <button type="button" class="small" data-action="upload-photo" data-path="${path}">＋ 上传图片</button>`;
  const references=managedStopLinks(stop,'reference'),maps=managedStopLinks(stop,'map');
  const modules=[
-  ['photos','图片参考',photos.length?`已上传 ${photos.length} 张`:'无上传图片','管理图片',photoFields],
-  ['reference','参考链接',`${references.length} 条链接`,'编辑参考链接',stopLinkEditor(path,stop,'reference',references)],
-  ['map','地图导航',maps.length?`${maps.length} 条链接`:automaticStopMap(stop)?'由导航点生成':'0 条链接','编辑地图链接',stopLinkEditor(path,stop,'map',maps)]
+  ['map','地图导航',maps.length?maps.length+' 条链接':automaticStopMap(stop)?'由导航点生成':stop.location?'已有导航点':'添加导航点',
+   field(path+'.location','导航点（地点名或经纬度）')+stopLinkEditor(path,stop,'map',maps)],
+  ['reference','参考链接',references.length?references.length+' 条链接':'添加网址',stopLinkEditor(path,stop,'reference',references)],
+  ['photos','图片参考',photos.length?photos.length+' 张':'上传图片',photoFields]
  ];
- return `<section class="stop-resources"><h3>前台辅助按钮</h3><p class="helper">按需要独立移除或恢复，点击右上角「保存修改」后生效。</p>
- ${modules.map(([key,title,summary,editorLabel,fields])=>{
+ return modules.map(([key,title,summary,fields])=>{
   const visible=showsResource(stop,key);
-  return `<section class="stop-resource" data-resource="${key}">
-   <header><div><h4>${title}</h4><span>${visible?summary:'前台已移除 · '+summary}</span></div>
-    <button type="button" class="small ${visible?'danger':''}" aria-label="${visible?'移除':'恢复'}${title}"
-     data-action="toggle-stop-resource" data-resource="${key}" data-path="${path}">${visible?'移除入口':'恢复显示'}</button></header>
-   ${(visible||key!=='photos')?`<details data-id="${esc(stop.id)}-resource-${key}"><summary>${editorLabel}</summary>${fields}</details>`:''}
-  </section>`;
- }).join('')}</section>`;
+  const button=`<button type="button" class="small ${visible?'danger':''}" aria-label="${visible?'移除':'恢复'}${title}"
+   data-action="toggle-stop-resource" data-resource="${key}" data-path="${path}">${visible?'移除前台入口':'恢复前台显示'}</button>`;
+  return editGroup(stop.id+'-resource-'+key,title,visible?summary:'前台已移除 · '+summary,
+   (visible||key!=='photos'?fields:'')+button);
+ }).join('');
 }
-function stopExtras(path,stop){return `<div class="stop-editor-extra full">${shopEditor(path,stop)}<h3>命名扩展</h3><p class="helper">用于折叠展示交通方案、参考车次或其他补充说明。站点的地图和参考链接在下方「前台辅助按钮」管理。</p>${(stop.extensions||[]).map((extension,i)=>isResourceBucket(extension.title)?'':`<div class="extension-editor">${field(path+'.extensions.'+i+'.title','折叠标题')}${field(path+'.extensions.'+i+'.body','扩展内容','textarea')}<button type="button" class="small danger" data-action="remove-extension" data-path="${path}" data-index="${i}">删除</button></div>`).join('')}<button type="button" class="small" data-action="add-extension" data-path="${path}">＋ 增加扩展</button><button type="button" class="small" data-action="add-parallel" data-path="${path}">＋ 同时段同行分组</button><h3>准备事项</h3><p class="helper">这条行程的专项准备清单。前台全部勾选后自动折叠。</p>${(stop.preparations||[]).map((p,i)=>`<div class="prep-editor">${field(path+'.preparations.'+i+'.title','准备内容')}${field(path+'.preparations.'+i+'.done','已准备','checkbox')}<button type="button" class="small danger" data-action="remove-prep" data-path="${path}" data-index="${i}">删除</button></div>`).join('')}<button type="button" class="small" data-action="add-prep" data-path="${path}">＋ 增加准备项</button>${stopResources(path,stop)}</div>`;}
+
+function editGroup(id,title,summary,body){
+ return `<details class="edit-group full" data-id="${esc(id)}">
+  <summary><strong>${title}</strong><small>${esc(summary)}</small></summary>
+  <div class="edit-fields">${body}</div>
+ </details>`;
+}
+
+function stopDetails(path,stop){
+ const extensions=(stop.extensions||[]).map((entry,i)=>{
+  if(isResourceBucket(entry.title))return '';
+  return `<div class="extension-editor">
+   ${field(path+'.extensions.'+i+'.title','折叠标题')}
+   ${field(path+'.extensions.'+i+'.body','扩展内容','textarea')}
+   <button type="button" class="small danger" data-action="remove-extension" data-path="${path}" data-index="${i}">删除</button>
+  </div>`;
+ }).filter(Boolean);
+ const preparations=stop.preparations||[];
+ const extra=`${field(path+'.alternative','其他提示','textarea')}
+  ${extensions.join('')}
+  <div class="toolbar">
+   <button type="button" class="small" data-action="add-extension" data-path="${path}">＋ 折叠说明</button>
+   <button type="button" class="small" data-action="add-parallel" data-path="${path}">＋ 同时段同行分组</button>
+  </div>`;
+ const checklist=preparations.map((entry,i)=>`<div class="prep-editor">
+  ${field(path+'.preparations.'+i+'.title','准备内容')}
+  ${field(path+'.preparations.'+i+'.done','已准备','checkbox')}
+  <button type="button" class="small danger" data-action="remove-prep" data-path="${path}" data-index="${i}">删除</button>
+ </div>`).join('')+`<button type="button" class="small" data-action="add-prep" data-path="${path}">＋ 增加准备项</button>`;
+ const settings=`<div class="form-grid">
+  ${field(path+'.kind','类型','select',['walk','transport','flight','hotel','food','shopping','event','museum'])}
+  ${field(path+'.layout','展示方式','select',['standard','area'])}
+  ${field(path+'.status','安排性质','select',['planned','confirmed','optional','done'])}
+  ${field(path+'.progress','实际进度','select',['upcoming','completed','incomplete'])}
+  ${field(path+'.cost','费用 / 币种')}
+  ${field(path+'.source','来源 / 页码')}
+ </div>`;
+ return `<div class="stop-notes">
+  ${stop.timing?field(path+'.timing.label','前台参考时段（按实际进度联动）'):''}
+  ${field(path+'.transport','路线','textarea')}
+  ${stop.layout==='area'?editGroup(stop.id+'-shops','逛店顺序',(stop.shops||[]).length+' 家店',shopEditor(path,stop)):field(path+'.description','摘要','textarea')}
+  ${field(path+'.tips','提醒','textarea')}
+ </div>
+ ${stopResources(path,stop)}
+ ${editGroup(stop.id+'-preps','准备事项',preparations.length?preparations.length+' 项':'添加清单',checklist)}
+ ${editGroup(stop.id+'-extra','补充说明与分组',[stop.alternative?'有提示':'',extensions.length?extensions.length+' 项':''].filter(Boolean).join(' · ')||'可选',extra)}
+ ${editGroup(stop.id+'-settings','站点设置',[labels[stop.kind],labels[stop.status],labels[stop.progress],stop.cost].filter(Boolean).join(' · '),settings)}`;
+}
+
+function stopRow(day,dayPath,stop,index,optionTitle){
+ const list=dayPath+'.stops',path=list+'.'+index;
+ const label='第 '+(index+1)+' 站';
+ return `<article class="schedule-row">
+  <div class="schedule-main">
+   <span class="stop-number">${String(index+1).padStart(2,'0')}</span>
+   <div class="schedule-time">
+    <input type="time" aria-label="${label}开始时间" data-path="${path}.time" value="${esc(stop.time)}">
+    <span>–</span>
+    <input type="time" aria-label="${label}结束时间" data-path="${path}.endTime" value="${esc(stop.endTime)}">
+   </div>
+   <div class="schedule-title">
+    ${optionTitle?`<span class="option-name" data-option-label>${esc(optionTitle)}</span>`:''}
+    <textarea rows="1" enterkeyhint="next" data-stop-title data-path="${path}.title" aria-label="${label}地点或安排" maxlength="180" placeholder="填写地点或安排">${esc(stop.title)}</textarea>
+    ${stop.timing?`<small data-timing-label>弹性时段 · ${esc(stop.timing.label)}</small>`:''}
+   </div>
+  </div>
+  <details class="schedule-details" data-id="${esc(stop.id)}">
+   <summary aria-label="${label}详情"><span>详情</span><span>收起</span></summary>
+   <div class="row-content">
+    ${stopDetails(path,stop)}
+    <div class="row-actions">${tools(list,index,day.stops.length)}
+     <button type="button" class="small" data-collapse-edit>收起 ↑</button>
+    </div>
+   </div>
+  </details>
+ </article>`;
+}
+
+function dailyEditor(day,index){
+ const path='days.'+index;
+ const groups=day.routeGroups||[];
+ const options=new Map();
+ for(const group of groups)for(const option of group.options){
+  for(const id of option.stopIds)options.set(id,option.title);
+ }
+ const dayFields=`<div class="form-grid">
+  ${field(path+'.date','日期','date')}
+  ${field(path+'.city','城市 / 路线')}
+  ${field(path+'.theme','当日主题')}
+  ${field(path+'.cityEn','城市英文名')}
+  ${field(path+'.intro','当天说明','textarea')}
+  ${field(path+'.demo','标记为演示日（不作为正式安排）','checkbox')}
+ </div>${tools('days',index,trip.days.length)}`;
+ const add=`<button type="button" class="primary" data-action="add" data-path="${path}.stops">＋ 添加行程</button>`;
+ return `<div class="daily-settings">
+  ${editGroup(day.id+'-day','当天概览',day.city,dayFields)}
+  ${editGroup(day.id+'-routes','分支与可选路线',groups.length?groups.length+' 组':'设置 Plan A / B',branchEditor(day,index,field))}
+ </div>
+ <div class="section-actions schedule-actions"><div><h2>时间表 <small>${day.stops.length} 站</small></h2>
+ <p class="helper">直接改时间和地点，回车填写下一站。</p></div>${add}</div>
+ <div class="schedule-table">
+  ${day.stops.map((stop,i)=>stopRow(day,path,stop,i,options.get(stop.id))).join('')||'<p class="empty">点击「添加行程」写下第一站。</p>'}
+ </div>
+ ${day.stops.length>4?`<div class="schedule-bottom">${add}</div>`:''}`;
+}
+
 function recordPrivacy(path,record){const scope=record.visibility||'private',others=participants.filter(u=>u.id!==session.userId);return `<section class="record-privacy full"><h3>资料可见范围</h3><p class="helper">每日行程仍然共享；这份预订、确认号、备注和附件按下方范围展示。新资料默认仅自己可见。</p><label>谁可以查看<select data-path="${path}.visibility">${Object.entries(visibilityLabels).map(([value,label])=>`<option value="${value}" ${value===scope?'selected':''}>${label}</option>`).join('')}</select></label><div class="record-audience" ${scope==='selected'?'':'hidden'}>${others.map(user=>`<label class="check-label"><input type="checkbox" data-record-audience="${path}" value="${esc(user.id)}" ${record.visibleTo?.includes(user.id)?'checked':''}>${esc(accountLabel(user))}</label>`).join('')||'<p class="helper">请先让同行者注册并获得这趟旅行的分享权限，再指定查看成员。</p>'}</div><p class="helper">获得查看授权的同行者不能改动或转授权你的资料。全体同行者也包括以后加入这趟旅行的成员。修改后请保存。</p></section>`;}
 function item(path,index,content,meta='',position=index){const v=get(path)[index],isRecord=['bookings','tickets'].includes(path);if(isRecord&&!ownsRecord(v,session.userId))return `<details class="item shared-record" data-id="${v.id}"><summary><span class="index">${String(position+1).padStart(2,'0')}</span><div><strong>${esc(v.title)}</strong><span class="meta">${esc(meta)} · ${esc(recordOwnerName(v))}分享 · 只读</span></div></summary><div class="item-body"><p class="helper">由${esc(recordOwnerName(v))}上传，${recordVisibilityLabel(v)}。只有上传者可以修改或删除。</p><fieldset disabled class="readonly-record-fields"><div class="form-grid">${content}</div></fieldset>${v.attachment?`<button type="button" data-preview="${esc(v.attachment.id)}" data-name="${esc(v.attachment.name)}">预览附件</button>`:''}<div class="item-close-row"><button type="button" class="small" data-collapse-edit>收起 ↑</button></div></div></details>`;if(isRecord)content+=recordPrivacy(path+'.'+index,v);const transfer=['bookings','tickets'].includes(path)?`<button class="small" data-action="move-record" data-path="${path}" data-index="${index}">移至${path==='bookings'?'票券':'预订'}</button>`:'';return `<details class="item" data-id="${v.id}"><summary><span class="index">${String(position+1).padStart(2,'0')}</span><div><strong>${esc(v.title)}</strong><span class="meta">${esc(meta)}</span></div></summary><div class="item-body"><div class="form-grid">${content}</div>${['bookings','tickets'].includes(path)?attachment(path+'.'+index):''}${tools(path,index,get(path).length)}${transfer}<div class="item-close-row"><button type="button" class="small" data-collapse-edit>收起 ↑</button></div></div></details>`;}
 function renderPartial(){
@@ -154,19 +257,21 @@ function renderPreparations(){
  editor.innerHTML=`<section class="panel"><h2>行程中的待办事项</h2><p class="muted">全部方案共 ${rows.length} 项，选择前确认及当前路线待完成 <span data-pending-preps>${pending}</span> 项。这里与前台顶部使用同一套准备事项；勾选或修改后请点击右上角“保存修改”。</p></section>${groups.map(({day,stop,path,decision})=>{const preps=stop.preparations;return `<section class="panel prep-group"><h2>${esc(day.date)} · ${esc(stop.time||'时间待定')} · ${esc(stop.title)}${decision?' · 选择前确认':''}</h2><div class="prep-manage-list">${preps.map((item,index)=>`<div class="prep-manage-row">${field(`${path}.preparations.${index}.title`,'准备事项')}${field(`${path}.preparations.${index}.done`,'已完成','checkbox')}<button type="button" class="small danger" data-action="remove-prep" data-path="${path}" data-index="${index}">删除</button></div>`).join('')}</div><button type="button" class="small" data-action="add-prep" data-path="${path}">＋ 添加此节点的待办</button></section>`;}).join('')||'<div class="empty">这趟旅行尚无时间节点准备事项。可到“每日行程”中的对应节点添加。</div>'}`;
 }
 function appearanceForm(){const s=normalizeTheme(trip.appearance),active=resolveTheme(trip),logo=themePalette(active).primary;return `<section class="panel appearance-panel"><h2>旅行配色</h2><p class="muted">配色跟随这趟旅行保存，同行者看到相同主题。自动配色根据目的地选择，大阪为城市绿，北海道为冰雪蓝。</p><div class="form-grid"><label>配色方式<select id="theme-mode"><option value="auto" ${s.mode==='auto'?'selected':''}>按目的地自动选择</option><option value="preset" ${s.mode==='preset'?'selected':''}>选择预设配色</option><option value="custom" ${s.mode==='custom'?'selected':''}>自定义主题色</option></select></label><label id="theme-preset-field" ${s.mode==='preset'?'':'hidden'}>预设配色<select id="theme-preset">${themePresets.map(p=>`<option value="${p.id}" ${s.preset===p.id?'selected':''}>${p.name}</option>`).join('')}</select></label><label id="theme-custom-field" ${s.mode==='custom'?'':'hidden'}>自定义颜色<div class="theme-color-inputs"><input id="theme-color" type="color" value="${s.color}" aria-label="选择主题颜色"><input id="theme-hex" value="${s.color}" maxlength="7" pattern="#[a-fA-F0-9]{6}" aria-label="主题 HEX 色值"></div></label></div><div class="theme-preview"><img data-brand-kind="icon" src="/brand/icon.svg?color=${logo.slice(1)}&amp;v=3" width="724" height="606" alt="主题贝壳标志"><div><strong id="theme-preview-name">${active.name}</strong><p>路线、提醒、按钮和贝壳标志一起呼应目的地。</p></div></div><p class="helper">选色后可实时预览；点击右上角「保存修改」后，前台刷新生效。过浅的颜色会自动调整文字和按钮深度，保证易读。</p></section>`;}
-function render(){applyTripTheme(trip||{});const opened=new Set([...editor.querySelectorAll('details[data-id][open]')].map(e=>e.dataset.id));if(!trip){document.querySelector('#trip-selector').innerHTML='';document.querySelector('#sections').innerHTML='<button data-section="trips" class="active">我的旅行</button>';document.querySelector('#page-title').textContent='我的旅行';editor.innerHTML='<section class="panel"><h2>建立自己的旅行</h2><p class="muted">你还没有可编辑的旅行。可以新建一趟，再从前台分享给已经注册的同伴。</p><button data-action="new-trip" class="primary">＋ 新建旅行</button></section>';return;}
+function render(){
+ const stripLeft=editor.querySelector(".day-strip")?.scrollLeft||0;
+ applyTripTheme(trip||{});const opened=new Set([...editor.querySelectorAll('details[data-id][open]')].map(e=>e.dataset.id));if(!trip){document.querySelector('#trip-selector').innerHTML='';document.querySelector('#sections').innerHTML='<button data-section="trips" class="active">我的旅行</button>';document.querySelector('#page-title').textContent='我的旅行';editor.innerHTML='<section class="panel"><h2>建立自己的旅行</h2><p class="muted">你还没有可编辑的旅行。可以新建一趟，再从前台分享给已经注册的同伴。</p><button data-action="new-trip" class="primary">＋ 新建旅行</button></section>';return;}
  document.querySelector('#trip-selector').innerHTML=tripList.map(t=>`<option value="${esc(t.id)}" ${t.id===tripId?'selected':''}>${esc(t.title)}</option>`).join('');
  document.querySelector('#sections').innerHTML=visibleSections().map(([id,label])=>`<button data-section="${id}" class="${id===section?'active':''}">${id==='ai'&&!canClassify()?'模板导入':label}${id==='checklist'?`<small>${pendingPreparationCount(trip)}</small>`:Array.isArray(trip[id])?`<small>${trip[id].length}</small>`:''}</button>`).join('');
  document.querySelector('#page-title').textContent=visibleSections().find(s=>s[0]===section)?.[1]||'行程工作台';
  if(section==='trips')editor.innerHTML=`<div class="section-actions"><p class="muted">你可以管理自己的旅行，也可以编辑别人授权给你的旅行。</p><button data-action="new-trip" class="primary">＋ 新建旅行</button></div><div class="trip-grid">${tripList.map(t=>`<section class="panel trip-card ${t.id===tripId?'current':''}"><h2>${esc(t.title)}</h2><p class="muted">${esc([t.startDate,t.endDate].filter(Boolean).join(' — ')||'日期待定')} · ${t.days} 天 · ${t.permission==='owner'?'我创建的':'受邀编辑'}</p><div class="toolbar"><button data-action="switch-trip" data-id="${esc(t.id)}" ${t.id===tripId?'disabled':''}>${t.id===tripId?'当前旅行':'切换并编辑'}</button>${t.permission==='owner'?`<button class="small danger" data-action="delete-trip" data-id="${esc(t.id)}">删除</button>`:''}</div></section>`).join('')}</div>`;
- if(section==='overview')editor.innerHTML=`<div class="summary-grid"><div><strong>${trip.days.length}</strong><span>旅行天数</span></div><div><strong>${trip.days.reduce((n,d)=>n+activeStops(d).length,0)}</strong><span>当前路线站点</span></div><div><strong>${trip.bookings.filter(b=>!b.used).length}</strong><span>未使用预订</span></div><div><strong>${trip.tickets.length}</strong><span>机票、车票与凭证</span></div></div><section class="panel"><div class="panel-head"><h2>这次旅行</h2><span class="muted">前台封面与旅行信息</span></div><div class="form-grid">${field('title','旅行名称')}${field('subtitle','副标题')}${field('cityFrom','封面起点文字')}${field('cityTo','封面目的地')}${field('startDate','开始日期','date')}${field('endDate','结束日期','date')}${field('travelers','同行人数 / 说明')}${field('notice','行程提醒','textarea')}</div></section>${appearanceForm()}<p class="helper">修改后点击右上角「保存修改」，前台刷新即可看到最新内容。所有日期与时间由你管理，跨时区说明可写在行程备注中。</p>`;
+ if(section==='overview')editor.innerHTML=`<div class="summary-grid"><div><strong>${trip.days.length}</strong><span>旅行天数</span></div><div><strong>${trip.days.reduce((n,d)=>n+activeStops(d).length,0)}</strong><span>当前路线站点</span></div><div><strong>${trip.bookings.filter(b=>!b.used).length}</strong><span>未使用预订</span></div><div><strong>${trip.tickets.length}</strong><span>机票、车票与凭证</span></div></div><section class="panel"><div class="panel-head"><h2>这次旅行</h2><span class="muted">前台封面与旅行信息</span></div><div class="form-grid">${field('title','旅行名称')}${field('subtitle','副标题')}${field('cityFrom','封面起点文字')}${field('cityTo','封面目的地')}${field('startDate','开始日期','date')}${field('endDate','结束日期','date')}${field('travelers','同行人数 / 说明')}${field('notice','行程提醒','textarea')}</div></section>${editGroup('overview-theme','旅行配色',resolveTheme(trip).name,appearanceForm())}<p class="helper">修改后点击右上角「保存修改」，前台刷新即可看到最新内容。所有日期与时间由你管理，跨时区说明可写在行程备注中。</p>`;
  if(section==='overview')editor.querySelector('.summary-grid').insertAdjacentHTML('afterend',inspectionPanel(trip));
  if(section==='sharing')editor.innerHTML=sharingForm();
  if(section==='users')editor.innerHTML=`<section class="panel"><h2>成员账号</h2><p class="muted">新用户注册后需要你的批准。批准仅激活账号；成员仍须获得某趟旅行的分享权限，才可以查看或修改那趟行程。</p><div class="account-list">${users.map(user=>`<div class="account-row"><div><strong>${esc(user.username)}</strong><small>${user.role==='owner'?'管理员':user.status==='pending'?'等待批准':'已批准'} · 注册于 ${esc(new Date(user.createdAt).toLocaleString('zh-CN'))}</small></div><div class="toolbar">${user.status==='pending'?`<button class="primary small" data-action="approve-user" data-id="${esc(user.id)}">批准</button>`:''}${user.role!=='owner'?`<button class="small danger" data-action="remove-user" data-id="${esc(user.id)}">移除</button>`:''}</div></div>`).join('')||'<p class="muted">暂无成员。</p>'}</div></section>`;
  if(section==='memories')editor.innerHTML=memory?`<section class="panel memory-intro"><h2>旅行回忆 · 攻略脚本</h2><p class="muted">以真实行程为骨架，以你在 AI 对话中的原话和调整为素材。这里的草稿独立保存，不会改动前台行程。</p><p>已关联 ${memory.sources.messageCount} 条对话记录；展示最近 ${memory.sources.notes.length} 条你的原话与 ${memory.sources.changes.length} 条行程调整。</p><div class="toolbar"><button data-action="memory-refresh">根据最新行程重新生成初稿</button><button class="primary" data-action="memory-save">保存脚本</button><button data-action="memory-export">导出 Markdown</button></div><small class="helper">${memoryDirty?'有未保存的脚本修改':memory.updatedAt?'上次保存：'+esc(new Date(memory.updatedAt).toLocaleString('zh-CN')):'尚未保存脚本'}</small></section><section class="panel memory-editor"><label>视频标题<input data-memory="title" maxlength="180" value="${esc(memory.draft.title)}"></label><label>开场旁白<textarea data-memory="opening" maxlength="10000" rows="4">${esc(memory.draft.opening)}</textarea></label>${memory.draft.days.map((day,i)=>{const source=memory.sources.days.find(s=>s.date===day.date),notes=memory.sources.notes.filter(n=>n.date===day.date),changes=memory.sources.changes.filter(c=>c.date===day.date);return `<div class="memory-day"><h3>${esc(day.date)} · ${esc(source?.city||day.title)}</h3><details><summary>查看这一天的行程与真实记录</summary><ol>${(source?.stops||[]).map(stop=>`<li>${esc(stop.time||'待定')} ${esc(stop.title)} · ${esc(labels[stop.progress]||'未到达')}${stop.transport?`<br><small>路线：${esc(stop.transport)}</small>`:''}${stop.tips?`<br><small>提醒：${esc(stop.tips)}</small>`:''}</li>`).join('')}</ol>${notes.length?`<strong>你的原话</strong><ul>${notes.map(note=>`<li>${esc(note.text)}</li>`).join('')}</ul>`:''}${changes.length?`<strong>实际调整</strong><ul>${changes.map(change=>`<li>${esc(change.title)}：${esc(change.fields.join('、'))}</li>`).join('')}</ul>`:''}</details><label>本日章节标题<input data-memory="days.${i}.title" maxlength="180" value="${esc(day.title)}"></label><label>本日脚本<textarea data-memory="days.${i}.script" maxlength="20000" rows="9">${esc(day.script)}</textarea></label></div>`;}).join('')}<label>收尾感想<textarea data-memory="closing" maxlength="10000" rows="4">${esc(memory.draft.closing)}</textarea></label></section><section class="panel"><h2>未归入旅行日期的随记</h2><p class="muted">出发前或日期无法对应的对话保留在这里，便于写开场、总结和删减理由。</p><ul class="memory-notes">${memory.sources.notes.filter(note=>!memory.sources.days.some(day=>day.date===note.date)).map(note=>`<li><small>${esc(new Date(note.at).toLocaleString('zh-CN'))}</small>${esc(note.text)}</li>`).join('')||'<li>暂无</li>'}</ul></section>`:'<section class="panel"><p>正在整理旅行素材…</p></section>';
  if(section==='days'){
   dayIndex=Math.max(0,Math.min(dayIndex,trip.days.length-1));const d=trip.days[dayIndex],p='days.'+dayIndex;
-  editor.innerHTML=`<div class="day-strip">${trip.days.map((d,i)=>`<button data-day="${i}" class="${i===dayIndex?'active':''}"><strong>${esc(d.date.slice(5).replace('-','/'))||'待定'}</strong><span>${esc(d.city)}</span></button>`).join('')}<button data-action="add" data-path="days">＋ 添加一天</button></div>`+(d?`<section class="panel"><div class="panel-head"><h2>当天概览</h2></div><div class="form-grid">${field(p+'.date','日期','date')}${field(p+'.city','城市 / 路线')}${field(p+'.cityEn','城市英文名')}${field(p+'.theme','当日主题')}${field(p+'.intro','当天说明','textarea')}</div>${field(p+'.demo','标记为演示日（不作为正式安排）','checkbox')}${tools('days',dayIndex,trip.days.length)}</section>${branchEditor(d,dayIndex,field)}<div class="section-actions"><p>${d.stops.length} 项安排 <span class="helper">· 展开后编辑</span></p><button data-action="add" data-path="${p}.stops">＋ 添加行程</button></div>${d.stops.map((s,i)=>{const q=p+'.stops.'+i;return item(p+'.stops',i,field(q+'.time','开始时间','time')+field(q+'.endTime','结束时间','time')+(s.timing?field(q+'.timing.label','前台显示的参考时段'):'')+field(q+'.title','地点 / 行程标题')+field(q+'.kind','类型','select',['walk','transport','flight','hotel','food','shopping','event','museum'])+field(q+'.status','安排性质','select',['planned','confirmed','optional','done'])+field(q+'.progress','实际进度','select',['upcoming','completed','incomplete'])+field(q+'.layout','展示方式','select',['standard','area'])+field(q+'.location','导航点（地点名或纬度、经度）')+field(q+'.cost','费用 / 币种')+(s.layout==='area'?'':field(q+'.description','摘要（该站概要）','textarea'))+field(q+'.tips','提示（重点 / 提醒 / 参考价）','textarea')+field(q+'.transport','路线（怎么去 / 耗时）','textarea')+field(q+'.alternative','其他提示','textarea')+field(q+'.source','来源 / 页码')+stopExtras(q,s),[s.time,s.endTime?'– '+s.endTime:'',labels[s.kind],labels[s.status]].filter(Boolean).join(' '));}).join('')||'<div class="empty">这一天还没有安排，留给新的灵感。</div>'}`:'<div class="empty">添加第一天，开始整理你的旅行。</div>');
+  editor.innerHTML=`<div class="day-strip">${trip.days.map((d,i)=>`<button data-day="${i}" class="${i===dayIndex?'active':''}"><strong>${esc(d.date.slice(5).replace('-','/'))||'待定'}</strong><span>${esc(d.city)}</span></button>`).join('')}<button data-action="add" data-path="days">＋ 添加一天</button></div>`+(d?dailyEditor(d,dayIndex):'<div class="empty">添加第一天，开始整理你的旅行。</div>');
  }
  if(section==='bookings'||section==='tickets'){
   const isBooking=section==='bookings';
@@ -174,7 +279,9 @@ function render(){applyTripTheme(trip||{});const opened=new Set([...editor.query
   if(isBooking)records.sort((a,b)=>compareBookingTime(a.record,b.record));
   editor.innerHTML=`<div class="section-actions"><p class="muted">${isBooking?'餐厅、参观与服务预约':'机票、车票、酒店确认单与门票'} · 你可见的 ${trip[section].length} 项</p><button data-action="add" data-path="${section}">＋ 新增${isBooking?'预订':'票券'}</button></div>`+records.map(({record:b,index:i},position)=>{
    const p=section+'.'+i;
-   const fields=field(p+'.title','名称')+field(p+'.kind','类型','select',isBooking?['food','visit','service','other']:['flight','transport','hotel','admission'])+field(p+'.date','日期 / 入住日期','date')+field(p+'.endDate','结束 / 退房日期','date')+field(p+'.time','时间','time')+field(p+'.status','状态','select',['pending','confirmed','cancelled'])+(isBooking?field(p+'.used','已核销 / 已使用','checkbox'):'')+field(p+'.reference','确认号 / 预约号')+field(p+'.location','地址 / 地点')+field(p+'.cost','金额与币种')+field(p+'.url','订单 / 官网链接','url')+field(p+'.notes','备注、取消条件与时区说明','textarea');
+   const fields=field(p+'.title','名称')+field(p+'.kind','类型','select',isBooking?['food','visit','service','other']:['flight','transport','hotel','admission'])+field(p+'.date','日期 / 入住日期','date')+field(p+'.endDate','结束 / 退房日期','date')+field(p+'.time','时间','time')+field(p+'.status','状态','select',['pending','confirmed','cancelled'])+(isBooking?field(p+'.used','已核销 / 已使用','checkbox'):'')+field(p+'.reference','确认号 / 预约号')+
+    editGroup(b.id+'-info','地址、费用与备注',[b.location,b.cost,b.url?'有链接':'',b.notes?'有备注':''].filter(Boolean).join(' · ')||'可选',
+     '<div class="form-grid">'+field(p+'.location','地址 / 地点')+field(p+'.cost','金额与币种')+field(p+'.url','订单 / 官网链接','url')+field(p+'.notes','备注、取消条件与时区说明','textarea')+'</div>');
    return item(section,i,fields,[b.date,b.time,labels[b.kind],b.used?'已使用':labels[b.status],recordVisibilityLabel(b),b.attachment?'有附件':'文字信息'].filter(Boolean).join(' · '),position);
   }).join('');
  }
@@ -191,13 +298,28 @@ function render(){applyTripTheme(trip||{});const opened=new Set([...editor.query
  if(section==='backup')editor.innerHTML=backupForm();
  if(section==='updates'){const u=updateState,current=u?.active==='bundled'?u?.imageVersion:u?.active;editor.innerHTML=`<section class="panel"><h2>从 GitHub 更新源码</h2><p class="muted">固定更新源：sauey41/trip-app · main</p><p>当前版本：<code>${esc(current?.slice(0,12)||'加载中')}</code></p>${u?.latest?`<p>最新版本：<code>${esc(u.latest.slice(0,12))}</code></p>`:''}<p class="helper">下载源码、运行测试，再切换版本。启动失败自动回退；行程、附件与密码保留。切换期间短暂不可用，完成后需重新登录。Node.js、依赖或启动器升级仍需更新镜像。</p><div class="toolbar"><button data-action="check-update" ${!u?.enabled?'disabled':''}>检查更新</button><button class="primary" data-action="apply-update" ${!u?.latest||u.latest===current?'disabled':''}>更新到此版本</button><button data-action="rollback" ${!u?.previous?'disabled':''}>回退上一版本</button></div><p id="update-progress" role="status">${esc(u?.update?.message||(!u?.enabled?'此功能需使用新版 Docker 启动器。':'尚未检查更新。'))}</p></section>`;}
  for(const e of editor.querySelectorAll('details'))if(opened.has(e.dataset.id))e.open=true;
+ const nav=document.querySelector('#sections');
+ const selected=nav.querySelector('.active');
+ if(selected&&nav.scrollWidth>nav.clientWidth){
+  const offset=selected.getBoundingClientRect().left-nav.getBoundingClientRect().left;
+  if(offset<0||offset+selected.offsetWidth>nav.clientWidth)nav.scrollLeft+=offset;
+ }
+ const strip=editor.querySelector('.day-strip');
+ if(strip){
+  strip.scrollLeft=stripLeft;
+  const active=strip.querySelector('.active');
+  if(active){
+   const offset=active.getBoundingClientRect().left-strip.getBoundingClientRect().left;
+   if(offset<0||offset+active.offsetWidth>strip.clientWidth)strip.scrollLeft+=offset;
+  }
+ }
 }
-function fresh(path){const base={id:uid(),title:'新项目'};if(path==='days')return {id:uid(),date:'',city:'新的一天',cityEn:'',theme:'',intro:'',stops:[]};if(path.endsWith('.stops'))return {...base,time:'',endTime:'',titleEn:'',kind:'walk',status:'planned',progress:'upcoming',progressUpdatedAt:'',progressUpdatedBy:'',layout:'standard',shops:[],description:'',transport:'',tips:'',alternative:'',location:'',url:'',cost:'',source:'',extensions:[],preparations:[],photos:[]};if(path==='bookings')return {...base,ownerId:session.userId||'legacy-owner',visibility:'private',visibleTo:[],kind:'food',date:'',endDate:'',time:'',status:'pending',used:false,reference:'',location:'',cost:'',notes:'',url:'',attachment:null};if(path==='tickets')return {...base,ownerId:session.userId||'legacy-owner',visibility:'private',visibleTo:[],kind:'flight',date:'',endDate:'',time:'',status:'pending',reference:'',location:'',cost:'',notes:'',url:'',attachment:null};if(path==='checklist')return {...base,group:'出行准备',done:false,notes:''};return {...base,body:'',url:''};}
+function fresh(path){const base={id:uid(),title:'新项目'};if(path==='days')return {id:uid(),date:'',city:'新的一天',cityEn:'',theme:'',intro:'',stops:[]};if(path.endsWith('.stops'))return {...base,title:'',time:'',endTime:'',titleEn:'',kind:'walk',status:'planned',progress:'upcoming',progressUpdatedAt:'',progressUpdatedBy:'',layout:'standard',shops:[],description:'',transport:'',tips:'',alternative:'',location:'',url:'',cost:'',source:'',extensions:[],preparations:[],photos:[]};if(path==='bookings')return {...base,ownerId:session.userId||'legacy-owner',visibility:'private',visibleTo:[],kind:'food',date:'',endDate:'',time:'',status:'pending',used:false,reference:'',location:'',cost:'',notes:'',url:'',attachment:null};if(path==='tickets')return {...base,ownerId:session.userId||'legacy-owner',visibility:'private',visibleTo:[],kind:'flight',date:'',endDate:'',time:'',status:'pending',reference:'',location:'',cost:'',notes:'',url:'',attachment:null};if(path==='checklist')return {...base,group:'出行准备',done:false,notes:''};return {...base,body:'',url:''};}
 async function confirmAction(text){const dialog=document.querySelector('#confirm-dialog');document.querySelector('#confirm-text').textContent=text;dialog.showModal();return new Promise(resolve=>{document.querySelector('#confirm-action').onclick=()=>{dialog.close();resolve(true);};document.querySelector('#cancel-action').onclick=()=>{dialog.close();resolve(false);};dialog.oncancel=()=>resolve(false);});}
 async function readFeishuLink(url){if(!url.trim())throw new Error('请先填写飞书知识库链接。');if(aiSource.trim()&&!onlyLink(aiSource)&&!await confirmAction('用飞书正文替换当前导入原文？'))return;notify('正在以访客方式读取飞书文档…');const result=await api('/api/ai/source',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':session.csrf},body:JSON.stringify({url})});aiLink=url;aiSource=result.source;aiPreview=null;render();notify(`已读取「${result.title}」的 ${result.characters} 字正文及 ${result.photos||0} 张文档内图片。请核对后按模板预览或使用 MiMo 分类。`);}
 editor.addEventListener('input',e=>{const path=e.target.dataset.routeStop;if(!path)return;const option=get(path),ids=new Set(option.stopIds);if(e.target.checked)ids.add(e.target.value);else ids.delete(e.target.value);option.stopIds=[...ids];markDirty();render();});
 editor.addEventListener('input',e=>{const path=e.target.dataset.recordAudience;if(!path)return;const record=get(path),members=new Set(record.visibleTo||[]);if(e.target.checked)members.add(e.target.value);else members.delete(e.target.value);record.visibleTo=[...members];markDirty();});
-editor.addEventListener('input',e=>{if(!['theme-mode','theme-preset','theme-color','theme-hex'].includes(e.target.id))return;const settings=normalizeTheme(trip.appearance);if(e.target.id==='theme-mode')settings.mode=e.target.value;if(e.target.id==='theme-preset')settings.preset=e.target.value;if(['theme-color','theme-hex'].includes(e.target.id)){if(!/^#[a-f0-9]{6}$/i.test(e.target.value)){e.target.setCustomValidity('请输入六位 HEX 色值，例如 #326B91');return;}e.target.setCustomValidity('');settings.color=e.target.value.toLowerCase();editor.querySelector('#theme-color').value=settings.color;editor.querySelector('#theme-hex').value=settings.color;}trip.appearance=settings;markDirty();const result=applyTripTheme(trip);editor.querySelector('#theme-preview-name').textContent=result.name;editor.querySelector('#theme-preset-field').hidden=settings.mode!=='preset';editor.querySelector('#theme-custom-field').hidden=settings.mode!=='custom';});
+editor.addEventListener('input',e=>{if(!['theme-mode','theme-preset','theme-color','theme-hex'].includes(e.target.id))return;const settings=normalizeTheme(trip.appearance);if(e.target.id==='theme-mode')settings.mode=e.target.value;if(e.target.id==='theme-preset')settings.preset=e.target.value;if(['theme-color','theme-hex'].includes(e.target.id)){if(!/^#[a-f0-9]{6}$/i.test(e.target.value)){e.target.setCustomValidity('请输入六位 HEX 色值，例如 #326B91');return;}e.target.setCustomValidity('');settings.color=e.target.value.toLowerCase();editor.querySelector('#theme-color').value=settings.color;editor.querySelector('#theme-hex').value=settings.color;}trip.appearance=settings;markDirty();const result=applyTripTheme(trip);editor.querySelector('#theme-preview-name').textContent=result.name;editor.querySelector('.appearance-panel').closest('.edit-group').querySelector('summary small').textContent=result.name;editor.querySelector('#theme-preset-field').hidden=settings.mode!=='preset';editor.querySelector('#theme-custom-field').hidden=settings.mode!=='custom';});
 
 editor.addEventListener('input',event=>{
  const {stopLinkPath,resourceKey,linkRow,linkField,autoNavigation}=event.target.dataset;
@@ -212,12 +334,42 @@ editor.addEventListener('input',event=>{
  (stop.linkEdits??={})[resourceKey]=rows;
  markDirty();
 });
+function refreshScheduleLabel(input){
+ const path=input.dataset.path;
+ if(!path||section!=='days')return;
+ const row=input.closest('.schedule-row');
+ if(row&&path.endsWith('.timing.label'))row.querySelector('[data-timing-label]').textContent='弹性时段 · '+input.value;
+ if(row&&(input.hasAttribute('data-stop-title')||path.endsWith('.time'))){
+  const stop=get(path.slice(0,path.lastIndexOf('.')));
+  for(const button of editor.querySelectorAll('[data-edit-branch-stop]')){
+   if(button.dataset.editBranchStop!==stop.id)continue;
+   const name=button.previousElementSibling;
+   name.querySelector('time').textContent=stop.time||'待定';
+   name.replaceChildren(name.querySelector('time'),stop.title);
+  }
+  for(const choice of editor.querySelectorAll('[data-route-stop]')){
+   if(choice.value===stop.id)choice.nextElementSibling.textContent=(stop.time||'待定')+' · '+stop.title;
+  }
+ }
+ if(path.includes('.options.')&&path.endsWith('.title')){
+  const option=get(path.slice(0,-6));
+  for(const details of editor.querySelectorAll('.schedule-details')){
+   const label=details.parentElement.querySelector('[data-option-label]');
+   if(label&&option.stopIds.includes(details.dataset.id))label.textContent=input.value;
+  }
+ }
+}
+function openEditor(target){
+ for(let node=target;node;node=node.parentElement){
+  if(node.tagName==='DETAILS')node.open=true;
+ }
+}
 function revealEditor(id,path,scroll=true){
  const target=[...editor.querySelectorAll('details[data-id]')].find(el=>el.dataset.id===id);
  if(!target)return;
- target.open=true;
+ openEditor(target);
  const focus=path?target.querySelector('[data-path="'+path+'"]'):target.querySelector('summary');
- if(scroll)target.scrollIntoView({block:'nearest'});
+ if(scroll)(target.closest('.schedule-row')||target).scrollIntoView({block:'start'});
  focus?.focus({preventScroll:true});
 }
 editor.addEventListener('input',event=>{
@@ -236,7 +388,7 @@ editor.addEventListener('input',event=>{
  const check=path.endsWith('.done')&&event.target.closest('.branch-check-editor')?.querySelector('[data-check-state]');
  if(check)check.textContent=event.target.checked?'已确认':'待确认';
 });
-editor.addEventListener('input',e=>{if(e.target.dataset.branchNote)return;if(e.target.id.startsWith('partial-')){const values={'partial-date':'partialDate','partial-start':'partialStart','partial-end':'partialEnd','partial-mode':'partialMode','partial-source':'partialSource'};const field=values[e.target.id];if(field){if(field==='partialDate')partialDate=e.target.value;if(field==='partialStart')partialStart=e.target.value;if(field==='partialEnd')partialEnd=e.target.value;if(field==='partialMode')partialMode=e.target.value;if(field==='partialSource')partialSource=e.target.value;partialPreview=null;partialPlan=null;editor.querySelector('#partial-preview')?.remove();return;}}if(e.target.id==='ai-link'){aiLink=e.target.value;aiPreview=null;editor.querySelector('#ai-preview')?.remove();return;}if(e.target.id==='ai-source'){aiSource=e.target.value;aiPreview=null;editor.querySelector('#ai-preview')?.remove();editor.querySelector('#ai-source-status').textContent=sourceStatus();return;}const path=e.target.dataset.path;if(!path)return;assign(path,e.target.type==='checkbox'?e.target.checked:e.target.value);markDirty();if(['cityTo','title'].includes(path)){const theme=applyTripTheme(trip);const name=editor.querySelector('#theme-preview-name');if(name)name.textContent=theme.name;}if(path.endsWith('.layout')||path.endsWith('.visibility')||path.includes('.routeGroups.')&&/\.(?:kind|selectedOptionId)$/.test(path))render();});
+editor.addEventListener('input',e=>{if(e.target.dataset.branchNote)return;if(e.target.id.startsWith('partial-')){const values={'partial-date':'partialDate','partial-start':'partialStart','partial-end':'partialEnd','partial-mode':'partialMode','partial-source':'partialSource'};const field=values[e.target.id];if(field){if(field==='partialDate')partialDate=e.target.value;if(field==='partialStart')partialStart=e.target.value;if(field==='partialEnd')partialEnd=e.target.value;if(field==='partialMode')partialMode=e.target.value;if(field==='partialSource')partialSource=e.target.value;partialPreview=null;partialPlan=null;editor.querySelector('#partial-preview')?.remove();return;}}if(e.target.id==='ai-link'){aiLink=e.target.value;aiPreview=null;editor.querySelector('#ai-preview')?.remove();return;}if(e.target.id==='ai-source'){aiSource=e.target.value;aiPreview=null;editor.querySelector('#ai-preview')?.remove();editor.querySelector('#ai-source-status').textContent=sourceStatus();return;}const path=e.target.dataset.path;if(!path)return;assign(path,e.target.type==='checkbox'?e.target.checked:e.target.value);markDirty();refreshScheduleLabel(e.target);if(['cityTo','title'].includes(path)){const theme=applyTripTheme(trip);const name=editor.querySelector('#theme-preview-name');if(name){name.textContent=theme.name;name.closest('.edit-group').querySelector('summary small').textContent=theme.name;}}if(path.endsWith('.layout')||path.endsWith('.visibility')||path.includes('.routeGroups.')&&/\.(?:kind|selectedOptionId)$/.test(path))render();});
 editor.addEventListener('input',e=>{if(!e.target.dataset.path?.endsWith('.done'))return;const count=pendingPreparationCount(trip);const badge=document.querySelector('[data-section="checklist"] small'),summary=editor.querySelector('[data-pending-preps]');if(badge)badge.textContent=count;if(summary)summary.textContent=count;});
 editor.addEventListener('input',e=>{const path=e.target.dataset.memory;if(!path||!memory)return;const pieces=path.split('.');if(pieces[0]==='days')memory.draft.days[Number(pieces[1])][pieces[2]]=e.target.value;else memory.draft[path]=e.target.value;memoryDirty=true;editor.querySelector('.memory-intro .helper').textContent='有未保存的脚本修改';});
 document.querySelector('#sections').addEventListener('click',async e=>{
@@ -276,13 +428,22 @@ editor.addEventListener('input',e=>{
 document.querySelector('#trip-selector').addEventListener('change',async e=>{const next=e.target.value;e.target.value=tripId;await switchTrip(next);});
 async function refreshTrips(){const result=await api('/api/trips');tripList=result.trips.filter(t=>t.permission==='owner'||t.permission==='edit');return result;}
 async function switchTrip(id){if(locked||id===tripId)return;if((unsaved()||aiSource||partialSource)&&!await confirmAction('当前旅行有未保存的修改，仍要切换吗？'))return;lock(true);try{if(session.role==='owner'&&tripList.find(t=>t.id===id)?.permission==='owner')await api('/api/trips/active',{method:'PUT',headers:{'Content-Type':'application/json','X-CSRF-Token':session.csrf},body:JSON.stringify({id})});await load(id,true);notify('已切换到所选旅行。');}catch(e){notify(e.message,true);}finally{lock(false);}}
+editor.addEventListener('keydown',event=>{
+ if(event.key!=='Enter'||event.isComposing||!event.target.matches('[data-stop-title]'))return;
+ event.preventDefault();
+ const row=event.target.closest('.schedule-row');
+ const next=row.nextElementSibling;
+ if(!event.target.value.trim())return;
+ if(next)next.querySelector('[data-stop-title]').focus();
+ else editor.querySelector('.schedule-actions [data-action="add"]').click();
+});
 editor.addEventListener('click',async e=>{
  if(locked)return;
  const collapse=e.target.closest('[data-collapse-edit]');
  if(collapse){
   const card=collapse.closest('details[data-id]');if(!card)return;
   card.open=false;
-  card.scrollIntoView({block:'start'});
+  (card.closest('.schedule-row')||card).scrollIntoView({block:'start'});
   card.querySelector('summary')?.focus({preventScroll:true});
   return;
  }
@@ -292,7 +453,7 @@ editor.addEventListener('click',async e=>{
  if(check){
   section='days';dayIndex=Number(check.dataset.checkDay);render();
   const target=[...editor.querySelectorAll('details[data-id]')].find(el=>el.dataset.id===check.dataset.target);
-  if(target){target.open=true;target.scrollIntoView({block:'start'});}
+  if(target)revealEditor(target.dataset.id);
   else editor.querySelector('.day-strip')?.scrollIntoView({block:'center'});
   return;
  }
@@ -302,7 +463,7 @@ editor.addEventListener('click',async e=>{
  const exclusive=['grant-share','change-share','remove-share','approve-user','remove-user','new-trip','delete-trip','reload','ai-new-trip','ai-merge','partial-apply','backup-now','backup-save','backup-refresh','backup-test','memory-refresh','memory-save','save-ai-key','read-feishu'].includes(action);
  if(exclusive)lock(true);
  try{
-  if(action==='add-route-group'){const day=get(path);day.routeGroups??=[];if(day.routeGroups.length>=12)throw new Error('一天最多 12 个分支');const id=uid();day.routeGroups.push({id,title:'路线选择',time:'',kind:'choice',mergeNote:'',preparations:[],selectedOptionId:'',choiceLog:[],options:[{id:uid(),title:'Plan A',condition:'',stopIds:[]},{id:uid(),title:'Plan B',condition:'',stopIds:[]}]});markDirty();render();revealEditor(id);return;}
+  if(action==='add-route-group'){const day=get(path);day.routeGroups??=[];if(day.routeGroups.length>=12)throw new Error('一天最多 12 个分支');const id=uid();day.routeGroups.push({id,title:'路线选择',time:'',kind:'choice',mergeNote:'',preparations:[],selectedOptionId:'',choiceLog:[],options:[{id:uid(),title:'Plan A',condition:'',stopIds:[]},{id:uid(),title:'Plan B',condition:'',stopIds:[]}]});markDirty();render();revealEditor(id+'-settings',path+'.routeGroups.'+(day.routeGroups.length-1)+'.title');return;}
   if(action==='add-decision-link'){
    const group=get(path);group.decisionLinks??=[];
    if(group.decisionLinks.length>=8)throw new Error('每组参考链接最多 8 条。');
@@ -436,7 +597,7 @@ editor.addEventListener('click',async e=>{
   if(action==='remove-photo'){get(path).photos.splice(index,1);markDirty();render();return;}
   if(action==='detach'){if(!await confirmAction('移除此记录的附件关联？文件仍保留在数据卷中。'))return;get(path).attachment=null;}
   else{const list=get(path);
-   if(action==='add'){list.push(fresh(path));if(path==='days')dayIndex=list.length-1;}
+   if(action==='add'){if(path.endsWith('.stops')&&list.length>=200)throw new Error('一天最多安排 200 站。');list.push(fresh(path));if(path==='days')dayIndex=list.length-1;}
    if(action==='remove'){if(!await confirmAction('删除这一项及其包含的内容？保存后生效。'))return;list.splice(index,1);if(path.endsWith('.stops'))pruneRouteGroups(get(path.slice(0,-6)));}
    if(action==='copy'&&path==='days'){list.splice(index+1,0,copyDayWithBranches(list[index],uid));dayIndex=index+1;markDirty();render();return;}
    if(action==='copy'){const copy=structuredClone(list[index]);
@@ -449,11 +610,28 @@ editor.addEventListener('click',async e=>{
     }copy.id=uid();if(copy.stops)copy.stops.forEach(s=>{s.id=uid();s.progress='upcoming';s.progressUpdatedAt='';s.progressUpdatedBy='';s.preparations?.forEach(p=>p.id=uid());s.extensions?.forEach(ext=>ext.id=uid());});else {copy.preparations?.forEach(p=>p.id=uid());copy.extensions?.forEach(ext=>ext.id=uid());}list.splice(index+1,0,copy);if(path==='days')dayIndex=index+1;}
    if(action==='up'||action==='down'){const next=index+(action==='up'?-1:1);[list[index],list[next]]=[list[next],list[index]];if(path==='days')dayIndex=next;}
   }
-  markDirty();render();if(action==='add'&&path!=='days'){const el=editor.querySelector(`details[data-id="${get(path).at(-1).id}"]`);if(el){el.open=true;el.scrollIntoView({block:'nearest'});}}
+  markDirty();render();if(action==='add'&&path==='days'){
+   revealEditor(get(path).at(-1).id+'-day','days.'+dayIndex+'.date');
+  }else if(action==='add'&&path.endsWith('.stops')){
+   const title=editor.querySelector('.schedule-row:last-child [data-stop-title]');
+   title.scrollIntoView({block:'center'});
+   title.focus({preventScroll:true});
+   title.select();
+  }else if(action==='add'){const el=editor.querySelector(`details[data-id="${get(path).at(-1).id}"]`);if(el){el.open=true;el.scrollIntoView({block:'nearest'});}}
  }catch(e){notify(e.message,true);}
  finally{if(exclusive)lock(false);if(b.isConnected)b.disabled=false;}
 });
-document.querySelector('#save').addEventListener('click',async()=>{if(!dirty||saving||locked)return;const color=editor.querySelector('#theme-hex');if(trip.appearance?.mode==='custom'&&color&&!color.checkValidity()){color.reportValidity();return;}
+document.querySelector('#save').addEventListener('click',async()=>{if(!dirty||saving||locked)return;
+ const missing=trip.days.findIndex(day=>day.stops.some(stop=>!stop.title.trim()));
+ if(missing!==-1){
+  section='days';dayIndex=missing;render();
+  const index=trip.days[missing].stops.findIndex(stop=>!stop.title.trim());
+  const title=editor.querySelectorAll('[data-stop-title]')[index];
+  title.scrollIntoView({block:'center'});title.focus({preventScroll:true});
+  notify('请填写第 '+(index+1)+' 站的地点或安排，也可以在详情中删除这一站。',true);
+  return;
+ }
+ const color=editor.querySelector('#theme-hex');if(trip.appearance?.mode==='custom'&&color&&!color.checkValidity()){openEditor(color);color.reportValidity();return;}
  let nextTrip;try{nextTrip=tripWithLinkChanges(trip);}catch(error){notify(error.message,true);return;}
  for(const day of nextTrip.days)for(const stop of day.stops){
   if(stop.mapLink&&!googlePlaceLink(stop.mapLink.trim())){notify('「'+stop.title+'」的地图链接无效，请使用 Google 地图链接。',true);return;}
