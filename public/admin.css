@@ -276,3 +276,24 @@ aside nav,.day-strip{scrollbar-width:thin}.item summary strong{overflow-wrap:any
  .daily-settings>.edit-group{flex-basis:100%}
  .day-strip{padding-bottom:9px}
 }
+
+.preview-line{display:flex;align-items:center;gap:10px;grid-column:1/-1;flex-wrap:wrap;margin-bottom:3px}
+.preview-line [role=alert]:not(:empty){flex-basis:100%;color:#a94230;font-size:13px}
+.preview-line button{font-weight:650;border-color:var(--line-strong);background:var(--surface);min-height:36px}
+.preview-line button:hover{background:var(--soft)}
+.preview-line small,.note-field small{font:400 12px/1.5 system-ui,sans-serif;color:var(--muted)}
+.note-field>span{display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap}
+.note-field strong{font-size:14px}
+.note-field textarea::placeholder{color:var(--muted);opacity:.89}
+.row-content :is(input,textarea,select,button):focus{outline:2px solid var(--green);outline-offset:2px}
+dialog.card-preview{width:min(495px,95vw);max-width:none;max-height:90dvh;padding:0;background:var(--paper)}
+.card-preview>header{display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:0;z-index:1;padding:14px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
+.card-preview>header h2{font-size:17px;font-weight:650;margin:0}
+.card-preview>header p{font-size:13px;color:var(--muted);margin:2px 0 0}
+.card-preview>header button{font-size:13px;padding:7px 11px;flex:none}
+.preview-canvas{padding:16px}
+@media(max-width:480px){
+ .preview-canvas{padding:10px}
+ .card-preview>header{padding:11px}
+ .preview-line{gap:7px}
+}

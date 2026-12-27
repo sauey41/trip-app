@@ -76,7 +76,8 @@ export function createPlanner({getContext,onSaved,getMapKey}) {
    <label class="wide">导航地点 <input name="location" maxlength="300" placeholder="填写地址或地图上的地点名称" value="${esc(stop.location||'')}"></label>
    ${existing?'':'</div></details><details class="wide planner-more"><summary>交通与安排</summary><div class="planner-form">'}
    <label class="wide">从上一站到这里 · 交通方式和用时 <input name="transport" maxlength="4000" placeholder="例如地铁约 25 分钟" value="${esc(stop.transport)}"></label>
-   <label class="wide">安排 <textarea name="description" maxlength="10000" rows="3">${esc(stop.description||'')}</textarea></label>
+   ${stop.layout==='area'?'':`<label class="wide">摘要 · 这一站做什么 <textarea name="description" maxlength="10000" rows="2" placeholder="显示在标题下方">${esc(stop.description||'')}</textarea></label>`}
+   <label class="wide">提醒 · 需要留意什么 <textarea name="tips" maxlength="10000" rows="2" placeholder="显示在提示框内">${esc(stop.tips||'')}</textarea></label>
    ${existing?'':'</div></details>'}
    <div class="planner-form-buttons wide">${button('cancel-form','取消')}<button type="submit">${existing?'应用到草稿':'加入草稿'}</button></div>
   </form>`;
@@ -265,7 +266,8 @@ export function createPlanner({getContext,onSaved,getMapKey}) {
    if(selectedShop())Object.assign(selectedShop(),shop);
    else (parent.shops??=[]).push(shop);
   }else{
-   const values=Object.fromEntries(['title','location','mapLink','time','endTime','transport','description'].map(k=>[k,data.get(k).trim()]));
+   const values=Object.fromEntries(['title','location','mapLink','time','endTime','transport','tips'].map(k=>[k,data.get(k).trim()]));
+   if(data.has('description'))values.description=data.get('description').trim();
    if(!values.title){updateStatus('请输入地点或活动名称');return;}
    if(values.mapLink&&!googlePlaceLink(values.mapLink)){const section=event.target.elements.mapLink.closest('details');if(section)section.open=true;updateStatus('请粘贴 Google 地图分享链接');return;}
    const stop=selectedStop();

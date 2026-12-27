@@ -325,3 +325,11 @@ html[data-travel-theme=snow] .handbook .hero {
 .schedule-adjust label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0}
 .schedule-adjust input{min-width:88px;border:1px solid var(--line);background:var(--soft);border-radius:5px;font-size:13px;color:var(--ink);padding:5px}
 .journey-meta strong[data-schedule-time]{white-space:normal;overflow-wrap:anywhere;line-height:1.45;flex:1 1 125px}
+
+.journey-top{position:relative}
+.station-edit{
+ position:absolute;top:4px;left:4px;display:grid;place-items:center;width:26px;height:26px;
+ background:var(--surface);border:1px solid var(--line);border-radius:7px;
+ color:var(--green);box-shadow:0 1px 4px #152e4624
+}
+.station-edit:hover,.station-edit:focus-visible{background:var(--green);color:white}
