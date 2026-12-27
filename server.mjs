@@ -18,6 +18,8 @@ import {ValidationError,validateTrip} from './lib/model.mjs';
 import {visibleTrip,assetBindings} from './lib/record-privacy.mjs';
 import {previewTemplate} from './lib/handoff.mjs';
 const publicFiles={
+ '/trip-finder.js':'trip-finder.js',
+ '/trip-finder.css':'trip-finder.css',
  '/stop-card.js':'stop-card.js',
  '/card-preview.css':'card-preview.css',
  '/card-preview.js':'card-preview.js',

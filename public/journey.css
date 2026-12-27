@@ -333,3 +333,10 @@ html[data-travel-theme=snow] .handbook .hero {
  color:var(--green);box-shadow:0 1px 4px #152e4624
 }
 .station-edit:hover,.station-edit:focus-visible{background:var(--green);color:white}
+
+.handbook .stats .pending-stat button{
+ display:inline-flex;align-items:center;gap:inherit;color:inherit;background:transparent;border:0;
+ font:inherit;line-height:inherit;cursor:pointer;padding:7px 0;margin:-7px 0
+}
+.handbook .stats .pending-stat button:hover{text-decoration:underline;text-underline-offset:4px}
+.handbook .stats .pending-stat button:after{content:'';width:5px;height:5px;border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}

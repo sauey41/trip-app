@@ -48,11 +48,12 @@ export function automaticStopMap(stop){
 
 export function writeStopResourceRows(stop,key,rows,allocateId){
  const map=key==='map',category=map?'地图导航':'参考链接',urls=new Set();
- const checked=rows.map(({title,url})=>{
+ const checked=rows.map(({title,url},rowIndex)=>{
+  const invalid=(message,field='url')=>Object.assign(new Error(message),{rowIndex,field});
   const href=cleanResourceUrl(url.trim(),key),name=title.trim();
-  if(!href)throw new Error(map?'请填写有效的 Google 地图分享链接。':'请填写有效的 HTTP 或 HTTPS 网址。');
-  if(urls.has(href))throw new Error(category+'中有重复的网址。');
-  if(name.length>180)throw new Error('链接名称不能超过 180 字。');
+  if(!href)throw invalid(map?'请填写有效的 Google 地图分享链接。':'请填写有效的 HTTP 或 HTTPS 网址。');
+  if(urls.has(href))throw invalid(category+'中有重复的网址。');
+  if(name.length>180)throw invalid('链接名称不能超过 180 字。','title');
   urls.add(href);
   return {url:href,title:name};
  });

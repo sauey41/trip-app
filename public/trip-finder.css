@@ -1,0 +1,37 @@
+.trip-find-trigger{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:9px;min-height:36px;padding:6px 12px;font:600 13px/1.4 system-ui,sans-serif;white-space:nowrap;color:var(--green);background:var(--surface);border:1px solid var(--line-strong);cursor:pointer}
+.trip-find-trigger[hidden]{display:none}
+.trip-find-trigger svg{width:16px;height:16px}
+.hero-actions .trip-find-trigger{color:white;border:1px solid #ffffff60;background:#ffffff12}
+.hero-actions .trip-find-trigger:hover{background:#ffffff28}
+.workspace-heading .trip-find-trigger{margin-left:auto}
+#editor .search-arrival,.handbook .search-arrival,.search-arrival{outline:2px solid var(--green);outline-offset:3px;border-radius:10px;scroll-margin-block:110px}
+dialog.trip-finder{padding:0;width:min(540px,94vw);max-width:none;border-radius:18px;border:1px solid var(--line);background:var(--surface);color:var(--ink);box-shadow:0 16px 64px #11253329;overflow:hidden;margin:auto;font:14px/1.5 system-ui,sans-serif}
+dialog.trip-finder[open]{display:flex;flex-direction:column;gap:13px;height:fit-content;max-height:min(640px,82vh);max-height:min(640px,82dvh);margin:clamp(18px,12dvh,140px) auto auto;padding:18px 18px 0}
+dialog.trip-finder::backdrop{background:#0a1c2b80}
+.trip-finder header,.finder-scopes,.finder-list button{display:flex;align-items:center;gap:8px}
+.trip-finder header{justify-content:space-between}
+.trip-finder header h2{font:650 19px/1.4 system-ui,sans-serif;margin:0;color:var(--ink)}
+.trip-finder button{padding:7px 10px;min-height:36px;border:0;border-radius:8px;background:transparent;color:var(--green);cursor:pointer;font:inherit;box-shadow:none}
+.trip-finder input{font:400 16px/1.5 system-ui,sans-serif;border-radius:10px;background:var(--paper);color:var(--ink);border:1px solid var(--line);padding:10px 13px;width:100%;min-height:46px}
+.trip-finder input:focus,.trip-finder button:focus-visible{outline:2px solid var(--green);outline-offset:1px}
+.finder-scopes{gap:4px}
+.finder-scopes button{flex:1 1 auto;background:var(--soft);padding-inline:5px;font-size:13px}
+.finder-scopes button[aria-pressed=true]{background:var(--green);color:white}
+.finder-list{min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 2px 14px;margin-top:-6px}
+.finder-list button{width:100%;text-align:left;border-radius:0;border-top:1px solid var(--line);padding:12px 4px;gap:12px}
+.finder-list button:hover,.finder-list button:focus-visible{background:var(--soft);outline-offset:-2px}
+.finder-title{flex:1;min-width:0}
+.finder-title strong{color:var(--ink);font-weight:600;overflow-wrap:anywhere}
+.finder-count,.finder-list small{display:block;color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.finder-title .finder-match{color:var(--green);margin-top:2px}
+.finder-date{font-variant-numeric:tabular-nums;min-width:48px;font-weight:650}
+.finder-date small{color:var(--green);font-weight:500}
+.finder-list p{color:var(--muted);text-align:center;padding:24px 4px}
+@media(max-width:680px){
+ .hero-actions .trip-find-trigger{width:34px;min-height:34px;padding:0}
+ .hero-actions .trip-find-trigger span{display:none}
+ .handbook .hero .hero-actions{gap:8px}
+ .workspace-heading{gap:8px}
+ .workspace-heading #save-state{order:1;flex-basis:100%}
+ dialog.trip-finder[open]{padding:13px 13px 0;margin:6dvh auto auto;max-height:82dvh;gap:10px}
+}

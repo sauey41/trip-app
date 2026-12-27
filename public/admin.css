@@ -297,3 +297,9 @@ dialog.card-preview{width:min(495px,95vw);max-width:none;max-height:90dvh;paddin
  .card-preview>header{padding:11px}
  .preview-line{gap:7px}
 }
+
+#save-feedback:not(:empty){position:fixed;z-index:40;top:92px;left:50%;transform:translateX(-50%);width:max-content;max-width:90vw;padding:10px 18px;border-radius:12px;box-shadow:0 5px 20px #18352920;font-size:14px;line-height:1.5;background:var(--green);color:#fff;pointer-events:none;overflow-wrap:anywhere}
+#save-feedback.save-failed:not(:empty){background:#983d2f}
+#editor [aria-invalid=true]{border-color:#b54a37;outline:2px solid #b54a3733;outline-offset:1px}
+#editor .field-warning{display:block;font-size:13px;line-height:1.5;font-weight:600;color:#a03b28;margin-top:5px}
+@media(max-width:680px){#save-feedback:not(:empty){top:72px}}
