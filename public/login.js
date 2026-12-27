@@ -26,7 +26,7 @@ function draw(){
   confirm='<label>再次输入密码<input name="confirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="512" required></label>';
  }else{
   title='下一站，<br><em>我们一起。</em>';
-  description=returnHash==='#share'?'登录旅行创建者账号后，将打开分享设置。':next==='/join'&&returnHash?'登录后将返回邀请页。确认接受后才会加入旅行。':viaTrip?'请使用同行者授权的账号登录，登录后将打开共享行程。':viaTemplate?'登录后将返回攻略模板，你可以保存一份自己的行程。':'登录后查看行程，和同行者一起安排每一天。';button='登录';
+  description=returnHash==='#share'?'登录旅行创建者账号后，将打开分享设置。':next==='/join'&&returnHash?'登录后将返回邀请页。确认接受后才会加入旅行。':viaTrip?'请使用同行者授权的账号登录，登录后将打开共享行程。':next.startsWith('/discover')?'登录后将回到攻略社区，可以复制路线或管理自己的公开攻略。':viaTemplate?'登录后将返回攻略模板，你可以保存一份自己的行程。':'登录后查看行程，和同行者一起安排每一天。';button='登录';
  }
  const creating=!configured||needsOwnerClaim||mode==='register';
  footnote.hidden=creating;

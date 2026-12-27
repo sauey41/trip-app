@@ -41,7 +41,10 @@ export function createSharingUI({getTripId,getTripTitle,getCsrf,openTemplate}){
     <button type="button" data-share-remove="${esc(s.userId)}">撤销</button></div>`).join('')||'<p class="share-hint">只有你能打开这份行程。</p>'}</div>
    <section class="share-alternative"><h3>想让朋友复制一份自己改？</h3>
     <p>模板发布后，任何持有链接的人都能阅读路线文字。套用后双方独立编辑。</p>
-    <button type="button" data-share-template>预览攻略模板</button></section>`;
+    <button type="button" data-share-template>预览攻略模板</button></section>
+   <section class="share-alternative"><h3>发布到攻略社区</h3>
+    <p>任何访客都能查看并复制公开版。MiMo 会先筛选目的地，核对后再发布。</p>
+    <a href="/discover?publish=${encodeURIComponent(getTripId())}">整理公开版 →</a></section>`;
  }
  async function refresh(ticket){
   const path='/api/trips/'+getTripId();

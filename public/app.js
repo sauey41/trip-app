@@ -263,7 +263,7 @@ function render(){disposeMap();if(view!=='chat')chat.hide();const d=trip.days[se
  if(view==='chat')void chat.show();
 }
 const newTripButton='<button type="button" data-new-trip>新建行程</button>';
-const planningEntry=(sortable=false)=>'<div class="plan-entry">'+(canEdit()?'<button type="button" class="planner-primary" data-open-planner>调整行程</button>':'')+(sortable?'<button type="button" data-open-sort>拖动排序</button>':'')+newTripButton+(permission==='owner'?'<button type="button" data-open-template>分享攻略模板</button>':'')+'</div>';
+const planningEntry=(sortable=false)=>'<div class="plan-entry">'+(canEdit()?'<button type="button" class="planner-primary" data-open-planner>调整行程</button>':'')+(sortable?'<button type="button" data-open-sort>拖动排序</button>':'')+newTripButton+(permission==='owner'?'<button type="button" data-publish-guide>发布攻略</button>':'')+'</div>';
 const editorContext=()=>({id:tripId,trip,revision,dayIndex:selected,csrf:session.csrf});
 const planner=createPlanner({getContext:editorContext,getMapKey:()=>staticMapKey,onSaved:(id,result,dayId)=>{
  if(tripId!==id||result.revision<revision)return;
@@ -312,6 +312,7 @@ content.addEventListener('click',event=>{
  if(event.target.closest('[data-first-stop]')&&canEdit())planner.firstStop();
  if(event.target.closest('[data-open-planner]')&&canEdit())planner.open();
  if(event.target.closest('[data-retry-trip]'))location.reload();
+ if(event.target.closest('[data-publish-guide]')&&permission==='owner')location.href='/discover?publish='+encodeURIComponent(tripId);
  if(event.target.closest('[data-open-template]')&&permission==='owner')void templateShare.open();
  if(event.target.closest('[data-new-trip]')&&session)tripStarter.open();
 });

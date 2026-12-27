@@ -18,6 +18,7 @@ import {ValidationError,validateTrip} from './lib/model.mjs';
 import {visibleTrip,assetBindings} from './lib/record-privacy.mjs';
 import {previewTemplate} from './lib/handoff.mjs';
 const publicFiles={
+ '/discover.js':'discover.js','/discover.css':'discover.css',
  '/trip-finder.js':'trip-finder.js',
  '/trip-finder.css':'trip-finder.css',
  '/stop-card.js':'stop-card.js',
@@ -42,6 +43,21 @@ export function createApp({dataDir=process.env.DATA_DIR||resolve('data'),secureC
   try{
    const path=new URL(req.url,'http://localhost').pathname;
    if(path==='/healthz'&&req.method==='GET'){res.writeHead(200,{'Content-Type':'text/plain'});return res.end('ok');}
+   // Public landing host serves discovery only. Accounts and writes stay on the handbook host.
+   const landing=req.headers.host?.split(':')[0].toLowerCase()==='go.beike.uno';
+   if(landing&&(!['GET','HEAD'].includes(req.method)||!/^\/(?:discover(?:\/[a-z0-9-]{1,36})?|discover\.(?:css|js)|shared\.js|assets\/places\/[a-zA-Z]+\.jpg|brand\/[a-z]+\.svg|api\/guides(?:\/[a-z0-9-]+(?:\/photos\/[a-f0-9-]+)?)?|credits)?$/.test(path))){
+    res.writeHead(302,{Location:'https://trip.beike.uno/discover'});return res.end();
+   }
+   const guidePath=/^\/api\/guides(?:\/([a-z0-9-]{1,36})(?:\/(use|photos\/[a-f0-9-]{36}))?)?$/.exec(path);
+   if(guidePath&&req.method==='GET'){
+    const [,id,action]=guidePath;
+    if(!id)return json(res,200,{guides:await store.guides.list()});
+    if(!action)return json(res,200,await store.guides.read(id));
+    if(action.startsWith('photos/')){
+     const image=await store.guides.image(id,action.slice(7));
+     res.writeHead(200,{'Content-Type':image.type});return res.end(image.bytes);
+    }
+   }
    const templateMatch=/^\/api\/templates\/([a-f0-9-]{36})(\/use)?$/.exec(path);
    if(templateMatch&&!templateMatch[2]&&req.method==='GET')return json(res,200,await store.readTemplate(templateMatch[1]));
    let auth=session(req);if(auth?.userId){const account=await accounts.active(auth.userId);if(!account){sessions.delete(auth.token);auth=null;}else auth={...auth,username:account.username,displayName:account.displayName,role:account.role};}if(auth?.legacy&&await accounts.hasOwner()){sessions.delete(auth.token);auth=null;}
@@ -73,6 +89,25 @@ export function createApp({dataDir=process.env.DATA_DIR||resolve('data'),secureC
     const ownerOnly=()=>{if(!owner)throw Object.assign(new Error('此操作仅限管理员'),{status:403});};
     const tripAccess=async(id,write=false)=>{const level=await store.permission(id,auth.userId,owner);if(!level)throw Object.assign(new Error('这趟旅行尚未分享给你'),{status:404});if(write&&level==='view')throw Object.assign(new Error('这趟旅行仅允许查看'),{status:403});return level;};
     const tripOwnerOnly=async id=>{if(await tripAccess(id)!=='owner')throw Object.assign(new Error('只有旅行所有者可以管理分享或删除旅行'),{status:403});};
+    const guideUser={id:auth.userId,owner};
+    if(guidePath?.[2]==='use'&&req.method==='POST'){
+     const data=JSON.parse((await body(req,1024)).toString());
+     return json(res,201,await store.guides.use(guidePath[1],guideUser,data.startDate));
+    }
+    const publication=/^\/api\/trips\/([a-zA-Z0-9_-]+)\/guide(?:\/draft(?:\/([a-f0-9-]{36}))?)?$/.exec(path);
+    if(publication){
+     const [,id,job]=publication;
+     await tripOwnerOnly(id);
+     const guides=store.guides;
+     if(job&&req.method==='GET')return json(res,200,await guides.poll(id,guideUser,job));
+     if(path.endsWith('/draft')&&req.method==='POST')return json(res,202,await guides.start(id,guideUser,ai));
+     if(path.endsWith('/guide')){
+      if(req.method==='GET')return json(res,200,await guides.status(id,guideUser));
+      if(req.method==='PUT')return json(res,200,await guides.publish(id,guideUser,JSON.parse((await body(req,64000)).toString())));
+      if(req.method==='DELETE')return json(res,200,await guides.remove(id,guideUser));
+     }
+     return json(res,405,{error:'请求方式不正确'});
+    }
     const invitationPath=/^\/api\/trips\/([a-zA-Z0-9_-]+)\/invites(?:\/([a-f0-9-]{36}))?$/.exec(path);
     const companionPath=/^\/api\/companions(?:\/([a-f0-9-]{36}))?$/.exec(path);
     if(invitationPath||companionPath||path==='/api/invites/accept'){
@@ -280,7 +315,7 @@ export function createApp({dataDir=process.env.DATA_DIR||resolve('data'),secureC
     res.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'public, max-age=604800'});
     return res.end(req.method==='HEAD'?undefined:bytes);
    }
-   const file=/^\/trips\/[a-zA-Z0-9_-]{1,80}$/.test(path)?'index.html':/^\/templates\/[a-f0-9-]{36}$/.test(path)?'template.html':publicFiles[path];if(!file){res.writeHead(404);return res.end('Not found');}
+   const file=(landing&&path==='/'||/^\/discover(?:\/[a-z0-9-]{1,36})?$/.test(path))?'discover.html':/^\/trips\/[a-zA-Z0-9_-]{1,80}$/.test(path)?'index.html':/^\/templates\/[a-f0-9-]{36}$/.test(path)?'template.html':publicFiles[path];if(!file){res.writeHead(404);return res.end('Not found');}
    const bytes=await readFile(new URL('./public/'+file,import.meta.url));res.writeHead(200,{'Content-Type':types[file.split('.').pop()]});res.end(req.method==='HEAD'?undefined:bytes);
   }catch(e){const code=e.status||(e instanceof ValidationError||e instanceof SyntaxError||e instanceof URIError?400:e.code==='ENOENT'?404:500);json(res,code,{error:code===500?'保存或读取失败，请检查数据卷权限和磁盘空间。':e.message});}
  });
